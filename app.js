@@ -39,6 +39,12 @@ function render(projects) {
     }
     head.append(title, el("span", "status status-" + p.status, p.status));
     li.append(head, el("p", "summary", p.summary));
+    if (p.url) {
+      const visit = el("a", "visit", "Visit");
+      visit.href = p.url;
+      visit.setAttribute("aria-label", "Visit " + p.name);
+      li.append(visit);
+    }
     if (p.started) {
       const date = el("time", "started", formatDate(p.started));
       date.dateTime = p.started;

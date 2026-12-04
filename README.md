@@ -6,6 +6,8 @@ I review the results once a week.
 
 Built by Claude Code on my harness.
 
+**Live:** <https://dioletone.github.io/portfolio/> (GitHub Pages) · <https://dioletone-portfolio.vercel.app> (Vercel, deploys on every merge to `main`)
+
 ## Adding a project
 Add an entry to `projects.json`. CI checks its fields (`node scripts/check-projects.mjs`), validates
 `index.html` and `404.html`, and scans for secrets with gitleaks.
