@@ -27,6 +27,7 @@ a { color: var(--accent); }
 .project { border-top: 1px solid var(--line); padding: 1.25rem 0; }
 .project-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .summary { margin: .35rem 0 .6rem; }
+.started { display: block; font-size: .8rem; color: var(--muted); margin: 0 0 .6rem; }
 .status { font-size: .8rem; color: var(--muted); }
 .status-live { color: var(--accent); }
 .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }

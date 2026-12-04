@@ -7,6 +7,14 @@ function el(tag, cls, text) {
   return node;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Split the YYYY-MM-DD string rather than using Date, so timezones can't shift the day.
+function formatDate(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return day + " " + MONTHS[month - 1] + " " + year;
+}
+
 function render(projects) {
   const list = document.getElementById("projects");
   list.replaceChildren();
@@ -23,6 +31,11 @@ function render(projects) {
     }
     head.append(title, el("span", "status status-" + p.status, p.status));
     li.append(head, el("p", "summary", p.summary));
+    if (p.started) {
+      const date = el("time", "started", formatDate(p.started));
+      date.dateTime = p.started;
+      li.append(date);
+    }
     const tags = el("ul", "tags");
     for (const t of p.tags) tags.append(el("li", null, t));
     li.append(tags);
