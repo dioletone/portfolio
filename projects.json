@@ -1,0 +1,18 @@
+[
+  {
+    "name": "portfolio",
+    "summary": "This site. Lists every project the Daily Build Loop ships.",
+    "repo": "https://github.com/dioletone/portfolio",
+    "status": "live",
+    "started": "2026-12-04",
+    "tags": ["html", "css", "github-pages"]
+  },
+  {
+    "name": "Claude Code harness",
+    "summary": "The agent harness this loop runs on: task sizing, single-writer delegation, hook-based gates (secrets, protected branches, destructive commands) and telemetry scorecards for every run.",
+    "repo": null,
+    "status": "private",
+    "started": null,
+    "tags": ["claude-code", "hooks", "agents", "telemetry"]
+  }
+]
