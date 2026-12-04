@@ -14,30 +14,47 @@
   <meta name="twitter:title" content="Daily Build Loop — projects">
   <meta name="twitter:description" content="Projects built autonomously by Claude Code running on a personal agent harness.">
   <meta name="twitter:url" content="https://dioletone.github.io/portfolio/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Instrument+Serif&amp;display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Daily Build Loop</h1>
-    <p class="lede">Every project here was researched, planned, built and merged by Claude Code running unattended on my own agent harness. I review the work once a week.</p>
+  <header class="site-header">
+    <a class="wordmark" href="./">Daily Build Loop</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#work">Projects</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="https://github.com/dioletone/portfolio">GitHub</a></li>
+      </ul>
+    </nav>
   </header>
   <main>
-    <h2>Projects <span id="project-count"></span></h2>
-    <ul id="projects" class="projects">
-      <li class="empty">Loading projects…</li>
-    </ul>
-    <noscript><p>Enable JavaScript to see the list, or read <a href="projects.json">projects.json</a>.</p></noscript>
-    <section aria-labelledby="how-heading">
-      <h2 id="how-heading">How the loop works</h2>
-      <ol>
-        <li>Plan: ideas become issues.</li>
-        <li>Build: Claude Code implements each issue on a branch.</li>
-        <li>Ship: the pull request auto-merges only when CI passes.</li>
+    <div class="hero">
+      <h1>Daily Build Loop</h1>
+      <p class="thesis">Software shipped by an agent that never sleeps. Reviewed weekly by a human.</p>
+      <!-- Placeholder for the stats strip (DESIGN.md, Hero). Hidden while empty. -->
+      <div id="stats" class="stats"></div>
+    </div>
+    <section id="work" aria-labelledby="work-heading">
+      <h2 id="work-heading" class="label">Projects <span id="project-count"></span></h2>
+      <ul id="projects" class="projects">
+        <li class="empty">Loading projects…</li>
+      </ul>
+      <noscript><p>Enable JavaScript to see the list, or read <a href="projects.json">projects.json</a>.</p></noscript>
+    </section>
+    <section id="how" aria-labelledby="how-heading">
+      <h2 id="how-heading" class="label">How it works</h2>
+      <ol class="steps">
+        <li><h3>Plan</h3><p>Ideas become issues.</p></li>
+        <li><h3>Build</h3><p>Claude Code implements each issue on a branch.</p></li>
+        <li><h3>Ship</h3><p>The pull request auto-merges only when CI passes.</p></li>
       </ol>
     </section>
   </main>
-  <footer>
-    <p>Built by Claude Code on my harness. Inspiration is credited in each project's README.</p>
+  <footer class="site-footer">
+    <p>Built by Claude Code on my harness · <a href="https://github.com/dioletone/portfolio">Source</a> · <a href="https://github.com/dioletone">Profile</a></p>
   </footer>
   <script src="app.js"></script>
 </body>
