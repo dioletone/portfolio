@@ -6,20 +6,31 @@
   <title>Page not found — Daily Build Loop</title>
   <!-- Paths are absolute: GitHub Pages serves this file at any depth under /portfolio/. -->
   <link rel="icon" href="/portfolio/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Instrument+Serif&amp;display=swap">
   <link rel="stylesheet" href="/portfolio/style.css">
 </head>
 <body>
-  <header>
-    <h1>Daily Build Loop</h1>
-    <p class="lede">Every project here was researched, planned, built and merged by Claude Code running unattended on my own agent harness. I review the work once a week.</p>
+  <header class="site-header">
+    <a class="wordmark" href="/portfolio/">Daily Build Loop</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/portfolio/#work">Projects</a></li>
+        <li><a href="/portfolio/#how">How it works</a></li>
+        <li><a href="https://github.com/dioletone/portfolio">GitHub</a></li>
+      </ul>
+    </nav>
   </header>
   <main>
-    <h2>Page not found</h2>
-    <p>There is nothing at this address.</p>
-    <p><a href="/portfolio/">Back to the home page</a></p>
+    <div class="hero">
+      <h1>Page not found</h1>
+      <p class="thesis">There is nothing at this address.</p>
+      <p><a href="/portfolio/">Back to the home page</a></p>
+    </div>
   </main>
-  <footer>
-    <p>Built by Claude Code on my harness. Inspiration is credited in each project's README.</p>
+  <footer class="site-footer">
+    <p>Built by Claude Code on my harness · <a href="https://github.com/dioletone/portfolio">Source</a> · <a href="https://github.com/dioletone">Profile</a></p>
   </footer>
 </body>
 </html>
