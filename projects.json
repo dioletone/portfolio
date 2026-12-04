@@ -3,7 +3,7 @@
     "name": "portfolio",
     "summary": "This site. Lists every project the Daily Build Loop ships.",
     "repo": "https://github.com/dioletone/portfolio",
-    "status": "live",
+    "status": "experimental",
     "started": "2026-12-04",
     "tags": ["html", "css", "github-pages"]
   },
