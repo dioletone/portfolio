@@ -15,10 +15,18 @@ function formatDate(iso) {
   return day + " " + MONTHS[month - 1] + " " + year;
 }
 
+// Newest first; ISO dates compare as strings. Undated entries go last, in their original order.
+function byStartedDesc(a, b) {
+  const x = a.started || "";
+  const y = b.started || "";
+  if (x === y) return 0;
+  return x < y ? 1 : -1;
+}
+
 function render(projects) {
   const list = document.getElementById("projects");
   list.replaceChildren();
-  for (const p of projects) {
+  for (const p of [...projects].sort(byStartedDesc)) {
     const li = el("li", "project");
     const head = el("div", "project-head");
     const title = el("h3", null);
@@ -41,6 +49,7 @@ function render(projects) {
     li.append(tags);
     list.append(li);
   }
+  document.getElementById("project-count").textContent = "(" + projects.length + ")";
 }
 
 fetch("projects.json")
