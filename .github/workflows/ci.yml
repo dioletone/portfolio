@@ -27,7 +27,7 @@ jobs:
       - name: JS syntax
         run: for f in app.js scripts/*.mjs tests/*.mjs; do node --check "$f"; done
       - name: Unit tests
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
       - name: Validate projects.json
         run: node scripts/check-projects.mjs
       - name: Validate HTML
