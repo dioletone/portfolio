@@ -34,8 +34,13 @@
     <div class="hero">
       <h1>Daily Build Loop</h1>
       <p class="thesis">Software shipped by an agent that never sleeps. Reviewed weekly by a human.</p>
-      <!-- Placeholder for the stats strip (DESIGN.md, Hero). Hidden while empty. -->
-      <div id="stats" class="stats"></div>
+      <dl class="stats">
+        <div><dt>PRs merged</dt><dd id="stat-merged">—</dd></div>
+        <div><dt>Issues closed</dt><dd id="stat-issues">—</dd></div>
+        <div><dt>Projects</dt><dd id="stat-projects">—</dd></div>
+        <div><dt>Last merge</dt><dd id="stat-last">—</dd></div>
+      </dl>
+      <p id="stats-note" class="note" role="status" hidden></p>
     </div>
     <section id="work" aria-labelledby="work-heading">
       <h2 id="work-heading" class="label">01 — Projects <span id="project-count"></span></h2>
@@ -51,6 +56,13 @@
         <li><h3>Build</h3><p>Claude Code implements each issue on a branch.</p></li>
         <li><h3>Ship</h3><p>The pull request auto-merges only when CI passes.</p></li>
       </ol>
+    </section>
+    <section id="activity" aria-labelledby="activity-heading">
+      <h2 id="activity-heading" class="label">02 — Recent activity</h2>
+      <ol id="activity-list" class="activity">
+        <li class="empty">Loading activity…</li>
+      </ol>
+      <noscript><p>Enable JavaScript to see activity, or read the <a href="https://github.com/dioletone/portfolio/pulls?q=is%3Apr+is%3Amerged">merged pull requests</a>.</p></noscript>
     </section>
   </main>
   <footer class="site-footer">

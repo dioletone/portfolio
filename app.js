@@ -84,6 +84,10 @@ function projectLink(text, href, label) {
   return a;
 }
 
+function setStat(key, text) {
+  document.getElementById("stat-" + key).textContent = text;
+}
+
 function render(projects) {
   const list = document.getElementById("projects");
   list.replaceChildren();
@@ -112,6 +116,7 @@ function render(projects) {
     list.append(li);
   }
   document.getElementById("project-count").textContent = "(" + projects.length + ")";
+  setStat("projects", String(projects.length));
 }
 
 fetch("projects.json")
@@ -125,3 +130,88 @@ fetch("projects.json")
       el("li", "empty", "Could not load the project list.")
     );
   });
+
+// Recent activity comes from the public, unauthenticated GitHub API (60 requests an hour per IP).
+const API = "https://api.github.com/repos/dioletone/portfolio/";
+const CACHE_MS = 10 * 60 * 1000;
+const PAGE = 50;
+
+// Returns { items, full } for one list endpoint. `full` means there may be more than one page.
+// Only the fields the page needs are kept, so the cached copy stays small.
+async function githubList(query, pick) {
+  const key = "gh:" + query;
+  // Storage can be blocked or full; the page then just fetches every time.
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key));
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+  } catch {}
+  const response = await fetch(API + query, {
+    headers: { Accept: "application/vnd.github+json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const raw = await response.json();
+  const data = { items: raw.map(pick).filter(Boolean), full: raw.length === PAGE };
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+  } catch {}
+  return data;
+}
+
+// "+" marks a lower bound: only the first page is read.
+function countText(list) {
+  return list.items.length + (list.full ? "+" : "");
+}
+
+function relativeTime(iso) {
+  const seconds = (Date.parse(iso) - Date.now()) / 1000;
+  const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  for (const [unit, size] of [["day", 86400], ["hour", 3600], ["minute", 60]]) {
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  }
+  return "just now";
+}
+
+function showUnavailable() {
+  const note = document.getElementById("stats-note");
+  note.textContent = "Some GitHub data is unavailable (error or rate limit). Try again later.";
+  note.hidden = false;
+}
+
+function renderActivity(pulls) {
+  const rows = pulls.items.slice(0, 8).map((pr) => {
+    const li = el("li");
+    const date = el("time", null, formatDate(pr.merged.slice(0, 10)));
+    date.dateTime = pr.merged;
+    const link = el("a", null, pr.title);
+    link.href = pr.url;
+    li.append(date, link);
+    return li;
+  });
+  document.getElementById("activity-list").replaceChildren(
+    ...(rows.length ? rows : [el("li", "empty", "No merged pull requests yet.")])
+  );
+}
+
+// Sorted by last update, so recently merged pull requests are on the first page.
+githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
+  pr.merged_at ? { title: pr.title, url: pr.html_url, merged: pr.merged_at } : null
+)
+  .then((pulls) => {
+    // ISO timestamps in the same zone compare as strings.
+    pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
+    setStat("merged", countText(pulls));
+    if (pulls.items.length) setStat("last", relativeTime(pulls.items[0].merged));
+    renderActivity(pulls);
+  })
+  .catch(() => {
+    showUnavailable();
+    document.getElementById("activity-list").replaceChildren(
+      el("li", "empty", "— Could not load recent activity from GitHub.")
+    );
+  });
+
+// The issues endpoint also returns pull requests; drop those.
+githubList("issues?state=closed&per_page=" + PAGE, (issue) => (issue.pull_request ? null : issue.number))
+  .then((issues) => setStat("issues", countText(issues)))
+  .catch(showUnavailable);

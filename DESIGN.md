@@ -25,12 +25,13 @@ activity *is* the visual material.
 - Max width 72rem, 1.5rem side padding; 12-column mental grid.
 - Header: small mono wordmark left ("DAILY BUILD LOOP"), mono nav right (Projects · How it works · GitHub).
 - Hero: display title, thesis line, then a **stats strip**: 4 cells separated by hairlines —
-  PRs merged · Runs · Pass rate · Last run (relative). Data from `stats.json` (sanitized, numbers only).
+  PRs merged · Issues closed · Projects · Last merge (relative). Data from the public GitHub API
+  (cached 10 minutes in sessionStorage; "—" and a muted note on failure).
 - Projects: section label in mono ("01 — PROJECTS"), 2-column card grid (1 column < 720px).
 - Card: hairline border, generated thumbnail on top (see below), then name (serif, 1.6rem), summary,
   mono meta row (status dot · started · tags), and "Visit →" / "Source →" links.
 - How it works: 3 numbered columns (Plan · Build · Ship) separated by vertical hairlines.
-- Activity: "02 — RECENT ACTIVITY" list of the last 8 merged PRs from stats.json: mono date, title, PR link.
+- Activity: "02 — RECENT ACTIVITY" list of the last 8 merged PRs from the GitHub API: mono date, title, PR link.
 - Footer: mono, one line: "Built by Claude Code on my harness" + links.
 
 ## Thumbnails (no stock images)

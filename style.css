@@ -28,7 +28,7 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 /* Data and meta text */
-.wordmark, .site-header nav, .label, .site-footer, .meta {
+.wordmark, .site-header nav, .label, .site-footer, .meta, .stats dt, .activity time {
   font-family: var(--mono);
   font-size: .78rem;
   text-transform: uppercase;
@@ -55,8 +55,17 @@ h1 {
   letter-spacing: -0.02em;
 }
 .thesis { max-width: 34rem; margin: 0; font-size: 1.25rem; line-height: 1.5; }
-.stats { margin-top: 3rem; border-top: var(--rule); }
-.stats:empty { display: none; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 3rem 0 0;
+  border-top: var(--rule);
+}
+.stats div { padding: 1rem 1.5rem 0; border-left: var(--rule); }
+.stats div:first-child { padding-left: 0; border-left: 0; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: .25rem 0 0; font: 400 2rem/1.15 var(--serif); }
+.note { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
 
 section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .label { margin: 0 0 1.5rem; font-weight: 500; color: var(--muted); }
@@ -94,6 +103,12 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
   .project:hover .thumb path { transform: translateX(-10px); }
 }
 
+.activity { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.activity li { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; gap: .25rem 1.5rem; padding: .75rem 0; border-top: var(--rule); }
+.activity li:first-child { padding-top: 0; border-top: 0; }
+.activity time { color: var(--muted); }
+.activity .empty { display: block; }
+
 /* How it works: numbered columns split by vertical hairlines */
 .steps {
   display: grid;
@@ -110,6 +125,10 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .steps p { margin: 0; }
 @media (max-width: 720px) {
   .hero { padding: 2.5rem 0; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .stats div:nth-child(n + 3) { margin-top: 1rem; border-top: var(--rule); }
+  .activity li { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: 1fr; }
   .steps li { padding: 1.25rem 0; border-left: 0; border-top: var(--rule); }
   .steps li:first-child { padding-top: 0; border-top: 0; }
