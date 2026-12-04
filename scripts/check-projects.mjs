@@ -22,6 +22,9 @@ const seen = new Set();
   if (p.repo !== null && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) {
     errors.push(`${at}.repo must be null or an https://github.com/<owner>/<repo> URL`);
   }
+  if (p.url !== undefined && !(typeof p.url === "string" && /^https:\/\/[^\s/]\S*$/.test(p.url) && URL.canParse(p.url))) {
+    errors.push(`${at}.url must be an https URL when present`);
+  }
   if (p.started !== null) {
     if (typeof p.started !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.started)) {
       errors.push(`${at}.started must be null or YYYY-MM-DD`);
