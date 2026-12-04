@@ -22,8 +22,19 @@ const seen = new Set();
   if (p.repo !== null && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(p.repo ?? "")) {
     errors.push(`${at}.repo must be null or an https://github.com/<owner>/<repo> URL`);
   }
-  if (p.started !== null && !/^\d{4}-\d{2}-\d{2}$/.test(p.started ?? "")) errors.push(`${at}.started must be null or YYYY-MM-DD`);
-  if (!Array.isArray(p.tags) || !p.tags.every((t) => typeof t === "string")) errors.push(`${at}.tags must be string[]`);
+  if (p.started !== null) {
+    if (typeof p.started !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.started)) {
+      errors.push(`${at}.started must be null or YYYY-MM-DD`);
+    } else {
+      const [y, m, d] = p.started.split("-").map(Number);
+      if (m < 1 || m > 12 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate()) {
+        errors.push(`${at}.started "${p.started}" is not a real calendar date`);
+      }
+    }
+  }
+  if (!Array.isArray(p.tags) || !p.tags.every((t) => typeof t === "string" && t && t === t.trim())) {
+    errors.push(`${at}.tags must be an array of non-empty trimmed strings`);
+  }
   if (seen.has(p.name)) errors.push(`${at}.name "${p.name}" is duplicated`);
   seen.add(p.name);
 });
