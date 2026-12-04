@@ -18,7 +18,7 @@ jobs:
       - name: Validate projects.json
         run: node scripts/check-projects.mjs
       - name: Validate HTML
-        run: npx --yes html-validate@9 index.html
+        run: npx --yes html-validate@9 index.html 404.html
       - name: Scan for secrets
         uses: gitleaks/gitleaks-action@v2
         env:

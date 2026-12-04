@@ -8,7 +8,7 @@ Built by Claude Code on my harness.
 
 ## Adding a project
 Add an entry to `projects.json`. CI checks its fields (`node scripts/check-projects.mjs`), validates
-`index.html`, and scans for secrets with gitleaks.
+`index.html` and `404.html`, and scans for secrets with gitleaks.
 
 ## Run locally
 ```sh
