@@ -23,6 +23,20 @@ function byStartedDesc(a, b) {
   return x < y ? 1 : -1;
 }
 
+function tagUnion(projects) {
+  return [...new Set(projects.flatMap((p) => p.tags))].sort();
+}
+
+// A null tag means "All".
+function hasTag(project, tag) {
+  return tag === null || project.tags.includes(tag);
+}
+
+// Unknown or missing tags fall back to All.
+function resolveTag(value, tags) {
+  return tags.includes(value) ? value : null;
+}
+
 // Thumbnail grid. COLS is a multiple of the dither period (4) and the noise spacing (6),
 // so the pattern wraps and can shift one step on hover without leaving a gap.
 const COLS = 24;
@@ -88,9 +102,45 @@ function setStat(key, text) {
   document.getElementById("stat-" + key).textContent = text;
 }
 
+let activeTag = null;
+// One { project, li } per card, so filtering can hide cards without rebuilding (and losing focus).
+let cards = [];
+
+// `value` is the button's tag, or null for All.
+function tagButton(label, value) {
+  const button = el("button", "tag", label);
+  button.type = "button";
+  if (value !== null) button.dataset.tag = value;
+  button.setAttribute("aria-pressed", String(value === activeTag));
+  // Pressing an already pressed tag releases it, back to All.
+  button.addEventListener("click", () => applyTag(value === activeTag ? null : value));
+  return button;
+}
+
+function applyTag(tag) {
+  activeTag = tag;
+  let visible = 0;
+  for (const { project, li } of cards) {
+    li.hidden = !hasTag(project, tag);
+    if (!li.hidden) visible++;
+  }
+  for (const button of document.querySelectorAll("button.tag")) {
+    button.setAttribute("aria-pressed", String((button.dataset.tag ?? null) === tag));
+  }
+  document.getElementById("projects-empty").hidden = visible > 0;
+  document.getElementById("project-count").textContent = "(" + visible + ")";
+
+  // Keep the view shareable without adding history entries; the hash is left as it is.
+  const url = new URL(location.href);
+  if (tag === null) url.searchParams.delete("tag");
+  else url.searchParams.set("tag", tag);
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
+}
+
 function render(projects) {
   const list = document.getElementById("projects");
   list.replaceChildren();
+  cards = [];
   for (const p of [...projects].sort(byStartedDesc)) {
     const li = el("li", "project");
     const body = el("div", "project-body");
@@ -103,7 +153,11 @@ function render(projects) {
       meta.append(date);
     }
     const tags = el("ul", "tags");
-    for (const t of p.tags) tags.append(el("li", null, t));
+    for (const t of p.tags) {
+      const chip = el("li");
+      chip.append(tagButton(t, t));
+      tags.append(chip);
+    }
     meta.append(tags);
     body.append(meta);
     if (p.url || p.repo) {
@@ -114,8 +168,17 @@ function render(projects) {
     }
     li.append(thumbnail(p.name), body);
     list.append(li);
+    cards.push({ project: p, li });
   }
-  document.getElementById("project-count").textContent = "(" + projects.length + ")";
+  const empty = el("li", "empty", "No projects match this tag.");
+  empty.id = "projects-empty";
+  list.append(empty);
+
+  const tags = tagUnion(projects);
+  const filter = document.getElementById("tag-filter");
+  filter.replaceChildren(tagButton("All", null), ...tags.map((t) => tagButton(t, t)));
+  filter.hidden = false;
+  applyTag(resolveTag(new URLSearchParams(location.search).get("tag"), tags));
   setStat("projects", String(projects.length));
 }
 
