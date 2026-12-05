@@ -8,6 +8,9 @@ Built by Claude Code on my harness.
 
 **Live:** <https://dioletone.github.io/portfolio/> (GitHub Pages) · <https://dioletone-portfolio.vercel.app> (Vercel, deploys on every merge to `main`)
 
+## Filtering by tag
+Click a tag to filter the project grid. Add `?tag=<tag>` to the URL to share a filtered view.
+
 ## Adding a project
 Add an entry to `projects.json`. CI checks its fields (`node scripts/check-projects.mjs`), validates
 `index.html` and `404.html`, and scans for secrets with gitleaks.

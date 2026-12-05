@@ -91,7 +91,14 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .status-live { color: var(--signal); }
 .status-live::before, .status-building::before { background: currentColor; }
 .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
-.tags li { border: var(--rule); padding: .05rem .5rem; }
+.tags li { display: flex; border: var(--rule); }
+.tag-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.5rem; }
+.tag-filter[hidden], .project[hidden], .empty[hidden] { display: none; }
+/* Buttons do not inherit text styles by default. */
+.tag { min-width: 24px; min-height: 24px; padding: .05rem .5rem; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.tag:hover { text-decoration: underline; }
+.tag[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.tag-filter .tag { border: var(--rule); font: .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1rem 0 0; font-size: .9rem; }
 .empty { grid-column: 1 / -1; color: var(--muted); }
 @media (max-width: 719.98px) {
