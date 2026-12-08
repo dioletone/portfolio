@@ -201,20 +201,29 @@ const PAGE = 50;
 
 // Returns { items, full } for one list endpoint. `full` means there may be more than one page.
 // Only the fields the page needs are kept, so the cached copy stays small.
+// If the fetch fails (often the rate limit) an expired cache entry is returned instead,
+// marked { stale: true, at }; it only throws when nothing is cached.
 async function githubList(query, pick) {
   const key = "gh:" + query;
   // Storage can be blocked or full; the page then just fetches every time.
+  let hit = null;
   try {
-    const hit = JSON.parse(sessionStorage.getItem(key));
+    hit = JSON.parse(sessionStorage.getItem(key));
     if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
   } catch {}
-  const response = await fetch(API + query, {
-    headers: { Accept: "application/vnd.github+json" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error("HTTP " + response.status);
-  const raw = await response.json();
-  const data = { items: raw.map(pick).filter(Boolean), full: raw.length === PAGE };
+  let data;
+  try {
+    const response = await fetch(API + query, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const raw = await response.json();
+    data = { items: raw.map(pick).filter(Boolean), full: raw.length === PAGE };
+  } catch (error) {
+    if (hit && hit.data && typeof hit.at === "number") return { ...hit.data, stale: true, at: hit.at };
+    throw error;
+  }
   try {
     sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
   } catch {}
@@ -243,9 +252,27 @@ function relativeTime(iso) {
   return "just now";
 }
 
+let unavailable = false;
+let oldestStale = Infinity;
+
 function showUnavailable() {
+  unavailable = true;
   const note = document.getElementById("stats-note");
   note.textContent = "Some GitHub data is unavailable (error or rate limit). Try again later.";
+  note.hidden = false;
+}
+
+function staleNote(at) {
+  return "Showing GitHub data from " + relativeTime(new Date(at).toISOString()) + " (rate limited).";
+}
+
+// Called with every list result; only cached fallbacks change the note. Missing data wins
+// over stale data, and with two stale lists the older one is reported.
+function noteIfStale(list) {
+  if (!list.stale || unavailable) return;
+  oldestStale = Math.min(oldestStale, list.at);
+  const note = document.getElementById("stats-note");
+  note.textContent = staleNote(oldestStale);
   note.hidden = false;
 }
 
@@ -269,6 +296,7 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
   pr.merged_at ? { title: pr.title, url: pr.html_url, merged: pr.merged_at } : null
 )
   .then((pulls) => {
+    noteIfStale(pulls);
     // ISO timestamps in the same zone compare as strings.
     pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
     setStat("merged", countText(pulls));
@@ -284,5 +312,8 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
 
 // The issues endpoint also returns pull requests; drop those.
 githubList("issues?state=closed&per_page=" + PAGE, (issue) => (issue.pull_request ? null : issue.number))
-  .then((issues) => setStat("issues", countText(issues)))
+  .then((issues) => {
+    noteIfStale(issues);
+    setStat("issues", countText(issues));
+  })
   .catch(showUnavailable);
