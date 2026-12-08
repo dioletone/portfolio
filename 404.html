@@ -4,12 +4,73 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found — Daily Build Loop</title>
-  <!-- Paths are absolute: GitHub Pages serves this file at any depth under /portfolio/. -->
+  <!--
+    This page is served at any depth and under two roots: /portfolio/ on GitHub Pages and / on Vercel.
+    So it inlines the CSS it needs (a subset of style.css; keep in sync) instead of linking a prefixed
+    stylesheet, and the script at the end of <body> rewrites the /portfolio/ hrefs to / when the page is
+    not served under /portfolio/. Without JS the hrefs keep the GitHub Pages prefix.
+  -->
   <link rel="icon" href="/portfolio/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Instrument+Serif&amp;display=swap">
-  <link rel="stylesheet" href="/portfolio/style.css">
+  <style>
+    :root {
+      --paper: #f2f0ea;
+      --ink: #141412;
+      --signal: #1f7a4d;
+      --rule: 1px solid var(--ink);
+      --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+      --sans: ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --paper: #0f0f0e; --ink: #ecebe6; --signal: #6fcf97; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 72rem;
+      padding: 0 1.5rem;
+      background: var(--paper);
+      color: var(--ink);
+      font: 17px/1.6 var(--sans);
+    }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+    .wordmark, .site-header nav, .site-footer {
+      font-family: var(--mono);
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .5rem 2rem;
+      padding: 1.25rem 0;
+      border-bottom: var(--rule);
+    }
+    .wordmark { font-weight: 500; text-decoration: none; }
+    .site-header ul { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; list-style: none; margin: 0; padding: 0; }
+    .site-header nav a { text-decoration: none; }
+    .site-header nav a:hover { text-decoration: underline; }
+    .hero { padding: 4rem 0; }
+    h1 {
+      margin: 0 0 1.5rem;
+      font: 400 clamp(3rem, 9vw, 7.5rem)/.95 var(--serif);
+      letter-spacing: -0.02em;
+    }
+    .thesis { max-width: 34rem; margin: 0; font-size: 1.25rem; line-height: 1.5; }
+    .site-footer { border-top: var(--rule); padding: 1rem 0 2rem; }
+    .site-footer p { margin: 0; }
+    @media (max-width: 720px) {
+      .hero { padding: 2.5rem 0; }
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -32,5 +93,13 @@
   <footer class="site-footer">
     <p>Built by Claude Code on my harness · <a href="https://github.com/dioletone/portfolio">Source</a> · <a href="https://github.com/dioletone">Profile</a></p>
   </footer>
+  <script>
+    // GitHub Pages serves this under /portfolio/; anywhere else (Vercel) the site is at the root.
+    if (!location.pathname.startsWith("/portfolio/")) {
+      for (const el of document.querySelectorAll('[href^="/portfolio/"]')) {
+        el.setAttribute("href", el.getAttribute("href").slice("/portfolio".length));
+      }
+    }
+  </script>
 </body>
 </html>
