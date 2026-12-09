@@ -35,7 +35,7 @@ async function run(tz) {
   });
   vm.runInContext(source, context);
   await new Promise((resolve) => setTimeout(resolve, 20));
-  return { row: getById("activity-list").children[0].children[0], last: getById("stat-last").children[0] };
+  return { row: getById("activity-list").children[0].children[0], last: getById("stat-last").children[0].children[0] };
 }
 
 test("activity and last-merge dates follow the visitor's time zone", async () => {

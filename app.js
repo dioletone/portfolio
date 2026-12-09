@@ -311,11 +311,14 @@ function noteIfStale(list) {
 }
 
 // Relative text for the eye, exact date in the tooltip, machine-readable timestamp in datetime.
-function showLastMerge(merged) {
+function showLastMerge(merged, url) {
   const time = el("time", null, relativeTime(merged));
   time.dateTime = merged;
   time.title = formatLocalDate(merged);
-  document.getElementById("stat-last").replaceChildren(time);
+  const link = el("a");
+  link.href = url;
+  link.append(time);
+  document.getElementById("stat-last").replaceChildren(link);
   keepLastMergeCurrent(time);
 }
 
@@ -374,7 +377,7 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
     noteIfStale(pulls);
     // ISO timestamps in the same zone compare as strings.
     pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
-    if (pulls.items.length) showLastMerge(pulls.items[0].merged);
+    if (pulls.items.length) showLastMerge(pulls.items[0].merged, pulls.items[0].url);
     renderActivity(pulls);
     const total = await mergedCount;
     setStat("merged", total === null ? countText(pulls) : String(total));
