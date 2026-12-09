@@ -11,8 +11,9 @@ const KEY = "gh:" + SEARCH;
 
 class Node {
   constructor(tag) {
-    Object.assign(this, { tag, children: [], textContent: "", hidden: false });
+    Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
+  setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
 }

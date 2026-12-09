@@ -8,8 +8,9 @@ const MERGED = "2026-12-06T23:30:00Z";
 
 class Node {
   constructor(tag) {
-    Object.assign(this, { tag, children: [], textContent: "", hidden: false });
+    Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
+  setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
 }
