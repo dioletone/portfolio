@@ -409,3 +409,32 @@ githubIssueCount()
     setStat("issues", String(issues.total), CLOSED_ISSUES_URL);
   })
   .catch(showUnavailable);
+
+function renderUpNext(issues) {
+  const rows = issues.items.slice(0, 5).map((issue) => {
+    const li = el("li");
+    const link = el("a");
+    link.append(el("span", "pr-number", "#" + issue.number), " ", issue.title);
+    link.href = issue.url;
+    li.append(link);
+    return li;
+  });
+  document.getElementById("upnext-list").replaceChildren(
+    ...(rows.length ? rows : [el("li", "empty", "Nothing queued right now.")])
+  );
+}
+
+// The issues endpoint also lists pull requests; those carry a pull_request field. Newest first by default.
+githubList("issues?state=open&per_page=" + PAGE, (issue) =>
+  issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url }
+)
+  .then((issues) => {
+    noteIfStale(issues);
+    renderUpNext(issues);
+  })
+  .catch(() => {
+    showUnavailable();
+    document.getElementById("upnext-list").replaceChildren(
+      el("li", "empty", "— Could not load the queue from GitHub.")
+    );
+  });

@@ -116,6 +116,8 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .activity time { color: var(--muted); }
 .activity .pr-number { font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
 .activity .empty { display: block; }
+.upnext li { display: block; }
+.upnext .empty { color: var(--muted); }
 .all-merged { margin: 1rem 0 0; }
 
 /* How it works: numbered columns split by vertical hairlines */
