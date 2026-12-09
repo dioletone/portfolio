@@ -8,8 +8,9 @@ const NOW = Date.parse("2026-12-09T12:00:00Z");
 
 class Node {
   constructor(tag) {
-    Object.assign(this, { tag, children: [], textContent: "", hidden: false });
+    Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
+  setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
 }

@@ -7,8 +7,9 @@ const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
 class Node {
   constructor(tag) {
-    Object.assign(this, { tag, children: [], textContent: "", hidden: false });
+    Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
+  setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
 }

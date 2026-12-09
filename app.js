@@ -349,7 +349,49 @@ function keepLastMergeCurrent(time) {
   }, 60000);
 }
 
+const CHART_DAYS = 14;
+
+// Merges per local calendar day for the last CHART_DAYS days, oldest first, today last.
+// `merged` is an array of ISO timestamps; `now` is a ms timestamp.
+function mergesPerDay(merged, now) {
+  const today = new Date(now);
+  // Day starts built from calendar fields, so a DST change can't shift a bucket.
+  const starts = Array.from({ length: CHART_DAYS + 1 }, (_, i) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() - (CHART_DAYS - 1) + i).getTime());
+  const counts = new Array(CHART_DAYS).fill(0);
+  for (const iso of merged) {
+    const t = Date.parse(iso);
+    for (let i = 0; i < CHART_DAYS; i++) {
+      if (t >= starts[i] && t < starts[i + 1]) {
+        counts[i]++;
+        break;
+      }
+    }
+  }
+  return counts;
+}
+
+function renderChart(pulls) {
+  const counts = mergesPerDay(pulls.items.map((pr) => pr.merged), Date.now());
+  const total = counts.reduce((a, b) => a + b, 0);
+  const peak = Math.max(...counts, 1);
+  const bars = el("div", "chart-bars");
+  bars.setAttribute("aria-hidden", "true");
+  for (const n of counts) {
+    const bar = el("span", "chart-bar");
+    bar.style.height = Math.round((n / peak) * 100) + "%";
+    if (n === 0) bar.className += " chart-bar-zero";
+    bars.append(bar);
+  }
+  const summary = el("p", "chart-summary",
+    total + (total === 1 ? " pull request" : " pull requests") + " merged in the last " + CHART_DAYS + " days");
+  const chart = document.getElementById("activity-chart");
+  chart.replaceChildren(bars, summary);
+  chart.hidden = false;
+}
+
 function renderActivity(pulls) {
+  renderChart(pulls);
   const rows = pulls.items.slice(0, 8).map((pr) => {
     const li = el("li");
     const date = el("time", null, formatLocalDate(pr.merged));

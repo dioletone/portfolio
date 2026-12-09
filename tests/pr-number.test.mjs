@@ -8,8 +8,9 @@ const QUERY = "pulls?state=closed&sort=updated&direction=desc&per_page=50";
 
 class Node {
   constructor(tag) {
-    Object.assign(this, { tag, children: [], textContent: "", hidden: false });
+    Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
+  setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
 }
