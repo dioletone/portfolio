@@ -316,6 +316,23 @@ function showLastMerge(merged) {
   time.dateTime = merged;
   time.title = formatLocalDate(merged);
   document.getElementById("stat-last").replaceChildren(time);
+  keepLastMergeCurrent(time);
+}
+
+// Recompute the relative text from the datetime attribute; no refetch, tooltip untouched.
+let lastMergeTimer = null;
+let lastMergeRefresh = null;
+function keepLastMergeCurrent(time) {
+  if (lastMergeTimer !== null) clearInterval(lastMergeTimer);
+  else document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && lastMergeRefresh) lastMergeRefresh();
+  });
+  lastMergeRefresh = () => {
+    time.textContent = relativeTime(time.dateTime);
+  };
+  lastMergeTimer = setInterval(() => {
+    if (!document.hidden) lastMergeRefresh();
+  }, 60000);
 }
 
 function renderActivity(pulls) {

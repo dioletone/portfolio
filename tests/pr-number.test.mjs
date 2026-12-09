@@ -26,8 +26,10 @@ async function run(pulls, storage) {
       json: async () => (String(url).includes("/pulls?") ? pulls : []),
     }),
     AbortSignal,
+    setInterval: () => 0,
+    clearInterval() {},
     sessionStorage: storage,
-    document: { createElement: (tag) => new Node(tag), getElementById: getById },
+    document: { createElement: (tag) => new Node(tag), getElementById: getById, addEventListener() {} },
   });
   vm.runInContext(source, context);
   await new Promise((resolve) => setTimeout(resolve, 20));
