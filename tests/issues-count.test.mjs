@@ -34,11 +34,13 @@ async function run(searchResponse, storage = new Map()) {
       return { ok: true, json: async () => [] };
     },
     AbortSignal,
+    setInterval: () => 0,
+    clearInterval() {},
     sessionStorage: {
       getItem: (k) => (storage.has(k) ? storage.get(k) : null),
       setItem: (k, v) => storage.set(k, v),
     },
-    document: { createElement: (tag) => new Node(tag), getElementById: getById },
+    document: { createElement: (tag) => new Node(tag), getElementById: getById, addEventListener() {} },
   });
   vm.runInContext("Date.now = () => " + NOW, context);
   vm.runInContext(source, context);
