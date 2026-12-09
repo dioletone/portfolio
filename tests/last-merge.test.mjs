@@ -52,7 +52,11 @@ test("last merge shows relative time with exact date and datetime", async () => 
     { title: "closed", html_url: "u3", merged_at: null },
   ]);
   assert.equal(stat.children.length, 1);
-  const time = stat.children[0];
+  const link = stat.children[0];
+  assert.equal(link.tag, "a");
+  assert.equal(link.href, "u2");
+  assert.equal(link.children.length, 1);
+  const time = link.children[0];
   assert.equal(time.tag, "time");
   assert.equal(time.dateTime, "2026-12-06T09:30:00Z");
   assert.equal(time.textContent, "3 days ago");
@@ -85,7 +89,7 @@ function stubbed(pulls) {
 test("last merge text refreshes every 60s from datetime without touching the title", async () => {
   const env = stubbed();
   const stat = await run([{ title: "n", html_url: "u", merged_at: "2026-12-09T11:55:00Z" }], env);
-  const time = stat.children[0];
+  const time = stat.children[0].children[0];
   assert.equal(time.textContent, "5 minutes ago");
   assert.equal(env.timers.length, 1);
   assert.equal(env.timers[0].ms, 60000);
@@ -95,12 +99,15 @@ test("last merge text refreshes every 60s from datetime without touching the tit
   assert.equal(time.textContent, "2 hours ago");
   assert.equal(time.dateTime, "2026-12-09T11:55:00Z");
   assert.equal(time.title, title);
+  assert.equal(stat.children[0].tag, "a");
+  assert.equal(stat.children[0].href, "u");
+  assert.equal(stat.children[0].children[0], time);
 });
 
 test("last merge refresh pauses while hidden and catches up on visibilitychange", async () => {
   const env = stubbed();
   const stat = await run([{ title: "n", html_url: "u", merged_at: "2026-12-09T11:55:00Z" }], env);
-  const time = stat.children[0];
+  const time = stat.children[0].children[0];
   env.document.hidden = true;
   env.context.__now = NOW + 3600 * 1000;
   env.timers[0].fn();
