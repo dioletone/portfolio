@@ -67,3 +67,17 @@ test("failed request shows an error row and the unavailable note", async () => {
   assert.equal(note.hidden, false);
   assert.match(note.textContent, /unavailable/);
 });
+
+test("rows end with a time element when created_at is known, and render without it otherwise", async () => {
+  const created = new Date(Date.now() - 2 * 86400000).toISOString();
+  const rows = (await run([
+    { number: 2, title: "new", html_url: "u2", created_at: created },
+    { number: 1, title: "old", html_url: "u1" },
+  ]))("upnext-list").children;
+  const time = rows[0].children.at(-1);
+  assert.equal(time.tag, "time");
+  assert.equal(time.dateTime, created);
+  assert.equal(time.textContent, "2 days ago");
+  assert.ok(time.title);
+  assert.equal(rows[1].children.some((c) => c.tag === "time"), false);
+});
