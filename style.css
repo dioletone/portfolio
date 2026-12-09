@@ -114,6 +114,7 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .activity li { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; gap: .25rem 1.5rem; padding: .75rem 0; border-top: var(--rule); }
 .activity li:first-child { padding-top: 0; border-top: 0; }
 .activity time { color: var(--muted); }
+.activity .pr-number { font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
 .activity .empty { display: block; }
 
 /* How it works: numbered columns split by vertical hairlines */

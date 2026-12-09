@@ -292,7 +292,10 @@ function renderActivity(pulls) {
     const li = el("li");
     const date = el("time", null, formatDate(pr.merged.slice(0, 10)));
     date.dateTime = pr.merged;
-    const link = el("a", null, pr.title);
+    const link = el("a");
+    // Entries cached before the number was kept have no number; they render without one.
+    if (Number.isInteger(pr.number)) link.append(el("span", "pr-number", "#" + pr.number), " ");
+    link.append(pr.title);
     link.href = pr.url;
     li.append(date, link);
     return li;
@@ -304,7 +307,7 @@ function renderActivity(pulls) {
 
 // Sorted by last update, so recently merged pull requests are on the first page.
 githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
-  pr.merged_at ? { title: pr.title, url: pr.html_url, merged: pr.merged_at } : null
+  pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, merged: pr.merged_at } : null
 )
   .then((pulls) => {
     noteIfStale(pulls);
