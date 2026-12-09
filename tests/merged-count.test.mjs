@@ -19,7 +19,7 @@ class Node {
 
 const pr = (n) => ({ number: n, title: "t" + n, html_url: "u", merged_at: "2026-12-06T09:30:00Z" });
 
-async function run({ search, pulls = [pr(1)], storage = new Map() }) {
+async function run({ search, pulls = [pr(1)], pullsFail = false, storage = new Map() }) {
   const byId = new Map();
   const getById = (id) => {
     if (!byId.has(id)) byId.set(id, new Node("div"));
@@ -33,7 +33,7 @@ async function run({ search, pulls = [pr(1)], storage = new Map() }) {
       urls.push(String(url));
       if (String(url).includes("is%3Apr")) return search();
       if (String(url).includes("/search/issues")) return { ok: true, json: async () => ({ total_count: 1 }) };
-      if (String(url).includes("/pulls?")) return { ok: true, json: async () => pulls };
+      if (String(url).includes("/pulls?")) return pullsFail ? { ok: false, status: 500 } : { ok: true, json: async () => pulls };
       return { ok: true, json: async () => [] };
     },
     AbortSignal,
@@ -58,24 +58,43 @@ const entry = (minutesAgo, total) => JSON.stringify({ at: NOW - minutesAgo * MIN
 test("shows the exact total_count with no plus", async () => {
   const full = Array.from({ length: 50 }, (_, i) => pr(i + 1));
   const app = await run({ search: ok({ total_count: 120, items: [{}] }), pulls: full });
-  assert.equal(app.stat.textContent, "120");
+  assert.equal(app.stat.children[0].textContent, "120");
   assert.ok(app.urls.some((u) => u === "https://api.github.com/" + SEARCH));
   assert.deepEqual(JSON.parse(app.storage.get(KEY)), { at: NOW, data: { total: 120 } });
 });
 
 test("a failed search uses an expired cached count and the stale note", async () => {
   const app = await run({ search: failing, storage: new Map([[KEY, entry(25, 99)]]) });
-  assert.equal(app.stat.textContent, "99");
+  assert.equal(app.stat.children[0].textContent, "99");
   assert.match(app.note.textContent, /^Showing cached GitHub data from 25 minutes ago; it may be out of date\.$/);
 });
 
 test("a failed search with nothing cached falls back to the pulls count", async () => {
   const app = await run({ search: failing, pulls: [pr(1), pr(2)] });
-  assert.equal(app.stat.textContent, "2");
+  assert.equal(app.stat.children[0].textContent, "2");
 });
 
 test("the fallback gets a plus when the pulls page is full", async () => {
   const full = Array.from({ length: 50 }, (_, i) => pr(i + 1));
   const app = await run({ search: failing, pulls: full });
-  assert.equal(app.stat.textContent, "50+");
+  assert.equal(app.stat.children[0].textContent, "50+");
+});
+
+const MERGED_HREF = "https://github.com/dioletone/portfolio/pulls?q=is%3Apr+is%3Amerged";
+
+test("the merged count links to the merged pull requests search, exact or fallback", async () => {
+  const exact = await run({ search: ok({ total_count: 7, items: [{}] }) });
+  assert.equal(exact.stat.children.length, 1);
+  assert.equal(exact.stat.children[0].tag, "a");
+  assert.equal(exact.stat.children[0].href, MERGED_HREF);
+  const full = Array.from({ length: 50 }, (_, i) => pr(i + 1));
+  const fallback = await run({ search: failing, pulls: full });
+  assert.equal(fallback.stat.children[0].textContent, "50+");
+  assert.equal(fallback.stat.children[0].href, MERGED_HREF);
+});
+
+test("when both merged requests fail the stat stays a plain dash with no link", async () => {
+  const app = await run({ search: failing, pullsFail: true });
+  assert.equal(app.stat.textContent, "—");
+  assert.equal(app.stat.children.length, 0);
 });

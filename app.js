@@ -104,9 +104,20 @@ function projectLink(text, href, label) {
   return a;
 }
 
-function setStat(key, text) {
-  document.getElementById("stat-" + key).textContent = text;
+function setStat(key, text, href) {
+  const stat = document.getElementById("stat-" + key);
+  if (!href) {
+    stat.textContent = text;
+    return;
+  }
+  const link = el("a", null, text);
+  link.href = href;
+  stat.replaceChildren(link);
 }
+
+const REPO_URL = "https://github.com/dioletone/portfolio/";
+const MERGED_PRS_URL = REPO_URL + "pulls?q=is%3Apr+is%3Amerged";
+const CLOSED_ISSUES_URL = REPO_URL + "issues?q=is%3Aissue+is%3Aclosed";
 
 let activeTag = null;
 // One { project, li } per card, so filtering can hide cards without rebuilding (and losing focus).
@@ -380,7 +391,7 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
     if (pulls.items.length) showLastMerge(pulls.items[0].merged, pulls.items[0].url);
     renderActivity(pulls);
     const total = await mergedCount;
-    setStat("merged", total === null ? countText(pulls) : String(total));
+    setStat("merged", total === null ? countText(pulls) : String(total), MERGED_PRS_URL);
   })
   .catch(() => {
     showUnavailable();
@@ -388,13 +399,13 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
       el("li", "empty", "— Could not load recent activity from GitHub.")
     );
     mergedCount.then((total) => {
-      if (total !== null) setStat("merged", String(total));
+      if (total !== null) setStat("merged", String(total), MERGED_PRS_URL);
     });
   });
 
 githubIssueCount()
   .then((issues) => {
     noteIfStale(issues);
-    setStat("issues", String(issues.total));
+    setStat("issues", String(issues.total), CLOSED_ISSUES_URL);
   })
   .catch(showUnavailable);

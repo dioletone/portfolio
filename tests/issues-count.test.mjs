@@ -56,20 +56,20 @@ const searchCalls = (urls) => urls.filter((u) => u.includes("/search/issues") &&
 
 test("shows the exact total_count with no plus and caches it", async () => {
   const app = await run(ok({ total_count: 38, items: [{}] }));
-  assert.equal(app.stat.textContent, "38");
+  assert.equal(app.stat.children[0].textContent, "38");
   assert.deepEqual(searchCalls(app.urls), ["https://api.github.com/search/issues?" + SEARCH.split("?")[1]]);
   assert.deepEqual(JSON.parse(app.storage.get(KEY)), { at: NOW, data: { total: 38 } });
 });
 
 test("a fresh cached count is shown without a request", async () => {
   const app = await run(rateLimited, new Map([[KEY, entry(5, 31)]]));
-  assert.equal(app.stat.textContent, "31");
+  assert.equal(app.stat.children[0].textContent, "31");
   assert.equal(searchCalls(app.urls).length, 0);
 });
 
 test("a failed request falls back to an expired cached count with the stale note", async () => {
   const app = await run(rateLimited, new Map([[KEY, entry(25, 31)]]));
-  assert.equal(app.stat.textContent, "31");
+  assert.equal(app.stat.children[0].textContent, "31");
   assert.equal(app.note.hidden, false);
   assert.match(app.note.textContent, /^Showing cached GitHub data from 25 minutes ago; it may be out of date\.$/);
 });
@@ -85,4 +85,18 @@ test("a response without total_count is treated as a failure", async () => {
   const app = await run(ok({ message: "oops" }));
   assert.equal(app.stat.textContent, "—");
   assert.equal(app.note.hidden, false);
+});
+
+test("the closed-issue count links to the closed issues search", async () => {
+  const app = await run(async () => ({ ok: true, json: async () => ({ total_count: 4 }) }));
+  assert.equal(app.stat.children.length, 1);
+  assert.equal(app.stat.children[0].tag, "a");
+  assert.equal(app.stat.children[0].textContent, "4");
+  assert.equal(app.stat.children[0].href, "https://github.com/dioletone/portfolio/issues?q=is%3Aissue+is%3Aclosed");
+});
+
+test("a failed closed-issue count with nothing cached stays a plain dash with no link", async () => {
+  const app = await run(async () => ({ ok: false, status: 403 }));
+  assert.equal(app.stat.textContent, "—");
+  assert.equal(app.stat.children.length, 0);
 });
