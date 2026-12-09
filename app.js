@@ -107,9 +107,11 @@ let activeTag = null;
 let cards = [];
 
 // `value` is the button's tag, or null for All.
-function tagButton(label, value) {
-  const button = el("button", "tag", label);
+// `count`, when given, is shown after the label and read out by screen readers.
+function tagButton(label, value, count) {
+  const button = el("button", "tag", count === undefined ? label : label + " " + count);
   button.type = "button";
+  if (count !== undefined) button.setAttribute("aria-label", label + ", " + count + (count === 1 ? " project" : " projects"));
   if (value !== null) button.dataset.tag = value;
   button.setAttribute("aria-pressed", String(value === activeTag));
   // Pressing an already pressed tag releases it, back to All.
@@ -176,7 +178,8 @@ function render(projects) {
 
   const tags = tagUnion(projects);
   const filter = document.getElementById("tag-filter");
-  filter.replaceChildren(tagButton("All", null), ...tags.map((t) => tagButton(t, t)));
+  filter.replaceChildren(tagButton("All", null, projects.length),
+    ...tags.map((t) => tagButton(t, t, projects.filter((p) => hasTag(p, t)).length)));
   filter.hidden = false;
   applyTag(resolveTag(new URLSearchParams(location.search).get("tag"), tags));
   setStat("projects", String(projects.length));

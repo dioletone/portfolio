@@ -54,9 +54,9 @@ function page(href = "https://example.test/portfolio/", list = projects) {
     location,
     buttons,
     cards,
-    button: (label) => buttons.find((b) => b.textContent === label),
+    button: (label) => buttons.find((b) => (b.dataset.tag ?? "All") === label && b.tag === "button"),
     shown: () => cards.filter((c) => !c.hidden).map((c) => [...c.walk()].find((n) => n.tag === "h3").textContent),
-    pressed: () => buttons.filter((b) => b.attributes["aria-pressed"] === "true").map((b) => b.textContent),
+    pressed: () => buttons.filter((b) => b.attributes["aria-pressed"] === "true").map((b) => b.dataset.tag ?? "All"),
     count: () => byId.get("project-count").textContent,
     empty: () => context.document.getElementById("projects-empty"),
   };
@@ -65,7 +65,7 @@ function page(href = "https://example.test/portfolio/", list = projects) {
 test("filter row is All plus the sorted union of tags", () => {
   const p = page();
   const union = [...new Set(projects.flatMap((x) => x.tags))].sort();
-  assert.deepEqual(p.buttons.map((b) => b.textContent), ["All", ...union]);
+  assert.deepEqual(p.buttons.map((b) => b.dataset.tag ?? "All"), ["All", ...union]);
   assert.ok(p.buttons.every((b) => b.tag === "button" && b.type === "button"));
   assert.deepEqual(p.pressed(), ["All"]);
   assert.equal(p.count(), "(" + projects.length + ")");
@@ -145,4 +145,19 @@ test("property: tagUnion is sorted, unique and complete; every listed tag matche
     assert.ok(list.every((p) => context.hasTag(p, null)));
     assert.equal(context.resolveTag("missing", union), null);
   }
+});
+
+test("filter buttons show per-tag counts; card chips stay bare", () => {
+  const p = page();
+  const n = (tag) => projects.filter((x) => x.tags.includes(tag)).length;
+  assert.equal(p.buttons[0].textContent, "All " + projects.length);
+  assert.equal(p.buttons[0].attributes["aria-label"], "All, " + projects.length + " projects");
+  for (const b of p.buttons.slice(1)) {
+    const tag = b.dataset.tag;
+    assert.equal(b.textContent, tag + " " + n(tag));
+    assert.equal(b.attributes["aria-label"], tag + ", " + n(tag) + (n(tag) === 1 ? " project" : " projects"));
+  }
+  const chips = p.cards.flatMap((c) => [...c.walk()]).filter((x) => x.tag === "button");
+  assert.ok(chips.length > 0);
+  assert.ok(chips.every((c) => c.textContent === c.dataset.tag && !("aria-label" in c.attributes)));
 });
