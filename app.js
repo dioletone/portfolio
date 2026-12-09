@@ -279,6 +279,14 @@ function noteIfStale(list) {
   note.hidden = false;
 }
 
+// Relative text for the eye, exact date in the tooltip, machine-readable timestamp in datetime.
+function showLastMerge(merged) {
+  const time = el("time", null, relativeTime(merged));
+  time.dateTime = merged;
+  time.title = formatDate(merged.slice(0, 10));
+  document.getElementById("stat-last").replaceChildren(time);
+}
+
 function renderActivity(pulls) {
   const rows = pulls.items.slice(0, 8).map((pr) => {
     const li = el("li");
@@ -303,7 +311,7 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
     // ISO timestamps in the same zone compare as strings.
     pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
     setStat("merged", countText(pulls));
-    if (pulls.items.length) setStat("last", relativeTime(pulls.items[0].merged));
+    if (pulls.items.length) showLastMerge(pulls.items[0].merged);
     renderActivity(pulls);
   })
   .catch(() => {
