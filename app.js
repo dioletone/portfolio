@@ -263,7 +263,7 @@ function showUnavailable() {
 }
 
 function staleNote(at) {
-  return "Showing GitHub data from " + relativeTime(new Date(at).toISOString()) + " (rate limited).";
+  return "Showing cached GitHub data from " + relativeTime(new Date(at).toISOString()) + "; it may be out of date.";
 }
 
 // Called with every list result; only cached fallbacks change the note. Missing data wins

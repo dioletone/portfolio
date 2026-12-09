@@ -90,11 +90,11 @@ test("stale data sets the note with its age; fresh data leaves it alone", () => 
   assert.equal(app.note.hidden, true);
   app.context.noteIfStale({ items: [], full: false, stale: true, at: NOW - 25 * MINUTE });
   assert.equal(app.note.hidden, false);
-  assert.equal(app.note.textContent, "Showing GitHub data from 25 minutes ago (rate limited).");
+  assert.equal(app.note.textContent, "Showing cached GitHub data from 25 minutes ago; it may be out of date.");
   // With two stale lists the older age is shown, whichever arrives first.
   app.context.noteIfStale({ items: [], full: false, stale: true, at: NOW - 3 * 3600 * 1000 });
   app.context.noteIfStale({ items: [], full: false, stale: true, at: NOW - 15 * MINUTE });
-  assert.equal(app.note.textContent, "Showing GitHub data from 3 hours ago (rate limited).");
+  assert.equal(app.note.textContent, "Showing cached GitHub data from 3 hours ago; it may be out of date.");
 });
 
 test("missing data wins over stale data in the note", () => {
