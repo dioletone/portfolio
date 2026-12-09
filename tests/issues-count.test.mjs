@@ -29,6 +29,7 @@ async function run(searchResponse, storage = new Map()) {
   const context = vm.createContext({
     fetch: async (url) => {
       urls.push(String(url));
+      if (String(url).includes("is%3Apr")) return { ok: true, json: async () => ({ total_count: 5 }) };
       if (String(url).includes("/search/issues")) return searchResponse();
       return { ok: true, json: async () => [] };
     },
@@ -49,7 +50,7 @@ const entry = (minutesAgo, total = 31) =>
   JSON.stringify({ at: NOW - minutesAgo * MINUTE, data: { total } });
 const ok = (raw) => async () => ({ ok: true, json: async () => raw });
 const rateLimited = async () => ({ ok: false, status: 403 });
-const searchCalls = (urls) => urls.filter((u) => u.includes("/search/issues"));
+const searchCalls = (urls) => urls.filter((u) => u.includes("/search/issues") && u.includes("is%3Aissue"));
 
 test("shows the exact total_count with no plus and caches it", async () => {
   const app = await run(ok({ total_count: 38, items: [{}] }));

@@ -215,7 +215,18 @@ function githubList(query, pick) {
 const SEARCH_CLOSED_ISSUES =
   "search/issues?q=" + encodeURIComponent("repo:dioletone/portfolio is:issue is:closed") + "&per_page=1";
 function githubIssueCount() {
-  return cachedGithub(SEARCH_CLOSED_ISSUES, API.slice(0, API.indexOf("/repos/") + 1) + SEARCH_CLOSED_ISSUES, (raw) => {
+  return githubSearchCount(SEARCH_CLOSED_ISSUES);
+}
+
+// Exact number of merged pull requests, the same way.
+const SEARCH_MERGED_PRS =
+  "search/issues?q=" + encodeURIComponent("repo:dioletone/portfolio is:pr is:merged") + "&per_page=1";
+function githubMergedCount() {
+  return githubSearchCount(SEARCH_MERGED_PRS);
+}
+
+function githubSearchCount(query) {
+  return cachedGithub(query, API.slice(0, API.indexOf("/repos/") + 1) + query, (raw) => {
     if (!Number.isInteger(raw.total_count)) throw new Error("unexpected response");
     return { total: raw.total_count };
   });
@@ -319,23 +330,40 @@ function renderActivity(pulls) {
   );
 }
 
+// Resolves to the exact merged count, or null when the search failed with nothing cached
+// (the stat then falls back to the count from the pulls list).
+const mergedCount = githubMergedCount().then(
+  (merged) => {
+    noteIfStale(merged);
+    return merged.total;
+  },
+  () => {
+    showUnavailable();
+    return null;
+  }
+);
+
 // Sorted by last update, so recently merged pull requests are on the first page.
 githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
   pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, merged: pr.merged_at } : null
 )
-  .then((pulls) => {
+  .then(async (pulls) => {
     noteIfStale(pulls);
     // ISO timestamps in the same zone compare as strings.
     pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
-    setStat("merged", countText(pulls));
     if (pulls.items.length) showLastMerge(pulls.items[0].merged);
     renderActivity(pulls);
+    const total = await mergedCount;
+    setStat("merged", total === null ? countText(pulls) : String(total));
   })
   .catch(() => {
     showUnavailable();
     document.getElementById("activity-list").replaceChildren(
       el("li", "empty", "— Could not load recent activity from GitHub.")
     );
+    mergedCount.then((total) => {
+      if (total !== null) setStat("merged", String(total));
+    });
   });
 
 githubIssueCount()
