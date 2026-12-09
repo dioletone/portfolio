@@ -206,7 +206,22 @@ const PAGE = 50;
 // Only the fields the page needs are kept, so the cached copy stays small.
 // If the fetch fails (often the rate limit) an expired cache entry is returned instead,
 // marked { stale: true, at }; it only throws when nothing is cached.
-async function githubList(query, pick) {
+function githubList(query, pick) {
+  return cachedGithub(query, API + query, (raw) => ({ items: raw.map(pick).filter(Boolean), full: raw.length === PAGE }));
+}
+
+// Exact number of closed issues (pull requests excluded) from the search endpoint, which
+// reports total_count; one item per page is enough. Returns { total } with the same stale fallback.
+const SEARCH_CLOSED_ISSUES =
+  "search/issues?q=" + encodeURIComponent("repo:dioletone/portfolio is:issue is:closed") + "&per_page=1";
+function githubIssueCount() {
+  return cachedGithub(SEARCH_CLOSED_ISSUES, API.slice(0, API.indexOf("/repos/") + 1) + SEARCH_CLOSED_ISSUES, (raw) => {
+    if (!Number.isInteger(raw.total_count)) throw new Error("unexpected response");
+    return { total: raw.total_count };
+  });
+}
+
+async function cachedGithub(query, url, build) {
   const key = "gh:" + query;
   // Storage can be blocked or full; the page then just fetches every time.
   let hit = null;
@@ -216,13 +231,12 @@ async function githubList(query, pick) {
   } catch {}
   let data;
   try {
-    const response = await fetch(API + query, {
+    const response = await fetch(url, {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error("HTTP " + response.status);
-    const raw = await response.json();
-    data = { items: raw.map(pick).filter(Boolean), full: raw.length === PAGE };
+    data = build(await response.json());
   } catch (error) {
     if (hit && hit.data && typeof hit.at === "number") return { ...hit.data, stale: true, at: hit.at };
     throw error;
@@ -324,10 +338,9 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
     );
   });
 
-// The issues endpoint also returns pull requests; drop those.
-githubList("issues?state=closed&per_page=" + PAGE, (issue) => (issue.pull_request ? null : issue.number))
+githubIssueCount()
   .then((issues) => {
     noteIfStale(issues);
-    setStat("issues", countText(issues));
+    setStat("issues", String(issues.total));
   })
   .catch(showUnavailable);
