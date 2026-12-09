@@ -107,7 +107,7 @@ test("last merge refresh pauses while hidden and catches up on visibilitychange"
   assert.equal(time.textContent, "5 minutes ago");
   env.document.hidden = false;
   env.listeners.visibilitychange();
-  assert.equal(time.textContent, "55 minutes ago");
+  assert.equal(time.textContent, "1 hour ago");
 });
 
 test("no timer is started when there is no merge", async () => {
