@@ -15,6 +15,12 @@ function formatDate(iso) {
   return day + " " + MONTHS[month - 1] + " " + year;
 }
 
+// Calendar day of a full ISO timestamp in the visitor's local time zone.
+function formatLocalDate(timestamp) {
+  const d = new Date(timestamp);
+  return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+}
+
 // Newest first; ISO dates compare as strings. Undated entries go last, in their original order.
 function byStartedDesc(a, b) {
   const x = a.started || "";
@@ -308,14 +314,14 @@ function noteIfStale(list) {
 function showLastMerge(merged) {
   const time = el("time", null, relativeTime(merged));
   time.dateTime = merged;
-  time.title = formatDate(merged.slice(0, 10));
+  time.title = formatLocalDate(merged);
   document.getElementById("stat-last").replaceChildren(time);
 }
 
 function renderActivity(pulls) {
   const rows = pulls.items.slice(0, 8).map((pr) => {
     const li = el("li");
-    const date = el("time", null, formatDate(pr.merged.slice(0, 10)));
+    const date = el("time", null, formatLocalDate(pr.merged));
     date.dateTime = pr.merged;
     const link = el("a");
     // Entries cached before the number was kept have no number; they render without one.
