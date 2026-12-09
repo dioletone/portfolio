@@ -145,3 +145,8 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 
 .site-footer { border-top: var(--rule); padding: 1rem 0 2rem; }
 .site-footer p { margin: 0; }
+
+/* Skip link: off-screen until focused */
+.skip-link { position: absolute; left: -999px; top: 0; padding: .5rem 1rem; background: var(--paper); color: var(--ink); border: var(--rule); z-index: 10; }
+.skip-link:focus { left: 0; }
+#content:focus { outline: none; }
