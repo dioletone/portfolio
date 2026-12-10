@@ -333,12 +333,17 @@ function showLastMerge(merged, url) {
   keepCurrent(time);
 }
 
-// Recompute relative texts from their datetime attributes; no refetch, tooltips untouched.
-// One timer serves every registered time element.
+// Recompute relative texts (time elements and the cached-data note); no refetch, tooltips untouched.
+// One timer serves them all.
 const liveTimes = [];
 let liveTimer = null;
 function refreshTimes() {
   for (const time of liveTimes) time.textContent = relativeTime(time.dateTime);
+  if (unavailable || oldestStale === Infinity) return;
+  // The note is a live region: write only a changed age, so it is not re-announced.
+  const note = document.getElementById("stats-note");
+  const text = staleNote(oldestStale);
+  if (note.textContent !== text) note.textContent = text;
 }
 function keepCurrent(time) {
   liveTimes.push(time);
