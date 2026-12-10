@@ -301,7 +301,11 @@ function relativeTime(iso) {
 // Null when either timestamp is missing or unreadable, or they are out of order.
 function formatDuration(from, to) {
   const ms = Date.parse(to) - Date.parse(from);
-  if (!(ms >= 0)) return null;
+  return ms >= 0 ? formatSpan(ms) : null;
+}
+
+// A non-negative number of milliseconds in the same units.
+function formatSpan(ms) {
   const minutes = Math.round(ms / 60000);
   if (minutes < 1) return "<1 min";
   if (minutes < 60) return minutes + " min";
@@ -390,6 +394,18 @@ function mergesPerDay(merged, now) {
   return counts;
 }
 
+// Median opened-to-merged time in ms; an even count averages the middle two.
+// Entries without a usable pair of timestamps are ignored; null when none is left.
+function medianMs(prs) {
+  const spans = prs
+    .map((pr) => Date.parse(pr.merged) - Date.parse(pr.created))
+    .filter((ms) => ms >= 0)
+    .sort((a, b) => a - b);
+  if (!spans.length) return null;
+  const mid = Math.floor(spans.length / 2);
+  return spans.length % 2 ? spans[mid] : (spans[mid - 1] + spans[mid]) / 2;
+}
+
 function renderChart(pulls) {
   const now = Date.now();
   const counts = mergesPerDay(pulls.items.map((pr) => pr.merged), now);
@@ -418,10 +434,13 @@ function renderChart(pulls) {
   const axis = el("div", "chart-axis");
   axis.append(el("span", null, dayLabel(0)), el("span", null, "Today"));
   const partial = isUnknown(0);
+  // Same window as the bars.
+  const median = medianMs(pulls.items.filter((pr) => mergesPerDay([pr.merged], now).includes(1)));
   const summary = el("p", "chart-summary",
     total + (partial ? "+" : "") + (total === 1 && !partial ? " pull request" : " pull requests") +
     " merged in the last " + CHART_DAYS + " days" +
-    " · " + (counts[CHART_DAYS - 1] || "none") + " today");
+    " · " + (counts[CHART_DAYS - 1] || "none") + " today" +
+    (median === null ? "" : " · median " + formatSpan(median) + " to merge"));
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary);
   chart.hidden = false;
