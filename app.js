@@ -576,7 +576,8 @@ function renderUpNext(issues) {
     }
     // Entries cached before the size was kept have none; they render without a chip.
     if (issue.size) li.append(" ", el("span", "size", issue.size));
-    if (issue.dependsOn) {
+    // On a single page, a blocker that is not listed is closed. A full page cannot tell.
+    if (issue.dependsOn && (issues.full || issues.items.some((other) => other.number === issue.dependsOn))) {
       const blocker = el("a", "waits-on", "#" + issue.dependsOn);
       blocker.href = REPO_URL + "issues/" + issue.dependsOn;
       li.append(" · waits on ", blocker);

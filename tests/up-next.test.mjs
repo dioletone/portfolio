@@ -249,12 +249,26 @@ test("issueSize reads XS or S from a Size line anywhere in a body, and nothing o
 const waits = (row) => row.children.find((c) => c.className === "waits-on");
 
 test("a row with a Depends-on line says which issue it waits on, linking to it", async () => {
-  const [row] = (await run([{ number: 43, title: "t", html_url: "u", body: "Value: x\r\nDepends-on: #42\r\n" }]))("upnext-list").children;
+  const blocked = { number: 43, title: "t", html_url: "u", body: "Value: x\r\nDepends-on: #42\r\n" };
+  const [row] = (await run([blocked, { number: 42, title: "blocker", html_url: "u42" }]))("upnext-list").children;
   const link = waits(row);
   assert.equal(link.tag, "a");
   assert.equal(link.textContent, "#42");
   assert.equal(link.href, "https://github.com/dioletone/portfolio/issues/42");
   assert.equal(row.children[row.children.indexOf(link) - 1], " · waits on ");
+});
+
+test("a blocker missing from a single page is closed, so the row does not wait on it", async () => {
+  const [row] = (await run([{ number: 43, title: "t", html_url: "u", body: "Depends-on: #42" }, ...queue(3)]))("upnext-list").children;
+  assert.equal(waits(row), undefined);
+  assert.equal(row.children.includes(" · waits on "), false);
+});
+
+test("a full page keeps the wait on a blocker that is not loaded", async () => {
+  const raw = [{ number: 100, title: "t", html_url: "u", body: "Depends-on: #99" }, ...queue(49)];
+  assert.equal(raw.length, 50);
+  const [row] = (await run(raw))("upnext-list").children;
+  assert.equal(waits(row).textContent, "#99");
 });
 
 test("a row without a Depends-on line is unchanged", async () => {
