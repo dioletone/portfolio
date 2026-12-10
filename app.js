@@ -378,16 +378,21 @@ function renderChart(pulls) {
   const peak = Math.max(...counts, 1);
   const bars = el("div", "chart-bars");
   bars.setAttribute("aria-hidden", "true");
-  for (const n of counts) {
+  const today = new Date(now);
+  // Local calendar day of bar i; bar 0 is the oldest, the last one is today.
+  const dayLabel = (i) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (CHART_DAYS - 1) + i);
+    return d.getDate() + " " + MONTHS[d.getMonth()];
+  };
+  for (const [i, n] of counts.entries()) {
     const bar = el("span", "chart-bar");
+    bar.title = dayLabel(i) + ": " + n + " merged";
     bar.style.height = Math.round((n / peak) * 100) + "%";
     if (n === 0) bar.className += " chart-bar-zero";
     bars.append(bar);
   }
-  const today = new Date(now);
-  const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (CHART_DAYS - 1));
   const axis = el("div", "chart-axis");
-  axis.append(el("span", null, first.getDate() + " " + MONTHS[first.getMonth()]), el("span", null, "Today"));
+  axis.append(el("span", null, dayLabel(0)), el("span", null, "Today"));
   const summary = el("p", "chart-summary",
     total + (total === 1 ? " pull request" : " pull requests") + " merged in the last " + CHART_DAYS + " days");
   const chart = document.getElementById("activity-chart");

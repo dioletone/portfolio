@@ -16,14 +16,19 @@ class Node {
 }
 
 // Runs app.js with a fixed clock; `ok: false` makes every request fail.
-async function chart(now, ok = true) {
+// `merged` lists the merge timestamps of the pull requests the API returns.
+async function chart(now, ok = true, merged = []) {
   const byId = new Map();
   const getById = (id) => {
     if (!byId.has(id)) byId.set(id, Object.assign(new Node("div"), { hidden: id === "activity-chart" }));
     return byId.get(id);
   };
   const context = vm.createContext({
-    fetch: async () => ({ ok, status: ok ? 200 : 500, json: async () => [] }),
+    fetch: async () => ({
+      ok,
+      status: ok ? 200 : 500,
+      json: async () => merged.map((merged_at, i) => ({ number: i + 1, title: "t", html_url: "u", merged_at })),
+    }),
     AbortSignal,
     sessionStorage: undefined,
     document: { createElement: (tag) => new Node(tag), getElementById: getById, addEventListener() {}, hidden: false },
@@ -54,4 +59,20 @@ test("a failed request leaves the chart hidden with no axis row", async () => {
   const { children, hidden } = await chart("2026-12-09T12:00:00Z", false);
   assert.equal(hidden, true);
   assert.equal(children.length, 0);
+});
+
+test("each bar is titled with its local date and count, oldest to today", async () => {
+  const { children } = await chart("2026-12-09T20:00:00Z", true, [
+    "2026-12-09T18:00:00Z", // 10 Dec local, still 9 Dec in UTC
+    "2026-12-03T05:00:00Z",
+    "2026-12-03T06:00:00Z",
+    "2026-11-27T05:00:00Z",
+  ]);
+  const [bars] = children;
+  assert.deepEqual(bars.children.map((bar) => bar.title), [
+    "27 Nov: 1 merged", "28 Nov: 0 merged", "29 Nov: 0 merged", "30 Nov: 0 merged",
+    "1 Dec: 0 merged", "2 Dec: 0 merged", "3 Dec: 2 merged", "4 Dec: 0 merged",
+    "5 Dec: 0 merged", "6 Dec: 0 merged", "7 Dec: 0 merged", "8 Dec: 0 merged",
+    "9 Dec: 0 merged", "10 Dec: 1 merged",
+  ]);
 });
