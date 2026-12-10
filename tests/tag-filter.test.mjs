@@ -25,8 +25,9 @@ class Node {
 // Runs app.js on a fake page; fetch never settles, so the test calls render() itself.
 function page(href = "https://example.test/portfolio/", list = projects) {
   const byId = new Map(
-    ["projects", "tag-filter", "project-count", "stat-projects"].map((id) => [id, new Node("div")])
+    ["projects", "tag-filter", "project-count", "stat-projects", "filter-status"].map((id) => [id, new Node("div")])
   );
+  byId.get("filter-status").textContent = "";
   const all = () => [...byId.values()].flatMap((n) => [...n.walk()]);
   const location = { href, get search() { return new URL(this.href).search; } };
   const context = vm.createContext({
@@ -58,6 +59,7 @@ function page(href = "https://example.test/portfolio/", list = projects) {
     shown: () => cards.filter((c) => !c.hidden).map((c) => [...c.walk()].find((n) => n.tag === "h3").textContent),
     pressed: () => buttons.filter((b) => b.attributes["aria-pressed"] === "true").map((b) => b.dataset.tag ?? "All"),
     count: () => byId.get("project-count").textContent,
+    status: () => byId.get("filter-status").textContent,
     empty: () => context.document.getElementById("projects-empty"),
   };
 }
@@ -160,4 +162,39 @@ test("filter buttons show per-tag counts; card chips stay bare", () => {
   const chips = p.cards.flatMap((c) => [...c.walk()]).filter((x) => x.tag === "button");
   assert.ok(chips.length > 0);
   assert.ok(chips.every((c) => c.textContent === c.dataset.tag && !("aria-label" in c.attributes)));
+});
+
+test("pressing a tag announces the visible count; releasing it announces all", () => {
+  const p = page();
+  p.button("html").click();
+  assert.equal(p.status(), "1 project tagged html");
+  p.button("html").click();
+  assert.equal(p.status(), projects.length + " projects shown");
+});
+
+test("page load announces nothing, with or without ?tag", () => {
+  assert.equal(page().status(), "");
+  assert.equal(page("https://example.test/?tag=html").status(), "");
+  assert.equal(page("https://example.test/?tag=nope").status(), "");
+});
+
+test("the status region is in #work, empty and visually hidden but still exposed", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const work = html.slice(html.indexOf('<section id="work"'), html.indexOf('<section id="how"'));
+  assert.match(work, /<p id="filter-status" class="visually-hidden" role="status"><\/p>/);
+  const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+  const rule = css.match(/\.visually-hidden\s*\{[^}]*\}/);
+  assert.ok(rule);
+  assert.doesNotMatch(rule[0], /display\s*:\s*none|visibility\s*:\s*hidden/);
+});
+
+test("property: filterStatus leads with the count, pluralises, and names the tag", () => {
+  const { context } = page();
+  for (let count = 0; count < 200; count++) {
+    const noun = count === 1 ? "project" : "projects";
+    assert.equal(context.filterStatus(count, null), `${count} ${noun} shown`);
+    for (const tag of ["html", "x y", "é", "&"]) {
+      assert.equal(context.filterStatus(count, tag), `${count} ${noun} tagged ${tag}`);
+    }
+  }
 });
