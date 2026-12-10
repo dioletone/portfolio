@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const NOW = Date.parse("2026-12-09T12:00:00Z");
 const MINUTE = 60 * 1000;
-const SEARCH = "search/issues?q=repo%3Adioletone%2Fportfolio%20is%3Aissue%20is%3Aclosed&per_page=1";
+const SEARCH = "search/issues?q=repo%3Adioletone%2Fportfolio%20is%3Aissue%20is%3Aclosed%20reason%3Acompleted&per_page=1";
 const KEY = "gh:" + SEARCH;
 
 class Node {
@@ -93,7 +93,7 @@ test("the closed-issue count links to the closed issues search", async () => {
   assert.equal(app.stat.children.length, 1);
   assert.equal(app.stat.children[0].tag, "a");
   assert.equal(app.stat.children[0].textContent, "4");
-  assert.equal(app.stat.children[0].href, "https://github.com/dioletone/portfolio/issues?q=is%3Aissue+is%3Aclosed");
+  assert.equal(app.stat.children[0].href, "https://github.com/dioletone/portfolio/issues?q=is%3Aissue+is%3Aclosed+reason%3Acompleted");
 });
 
 test("a failed closed-issue count with nothing cached stays a plain dash with no link", async () => {
