@@ -546,3 +546,26 @@ githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (iss
       el("li", "empty", "— Could not load the queue from GitHub.")
     );
   });
+
+// Mark the header link of the section on screen: the one showing the most height. The last
+// section is short, so it also wins once it is fully shown and the first one has scrolled away.
+function trackCurrentSection() {
+  if (typeof IntersectionObserver !== "function") return;
+  const links = [...document.querySelectorAll('.site-header nav a[href^="#"]')];
+  const sections = links.map((link) => document.getElementById(link.getAttribute("href").slice(1)));
+  // Callbacks list only the sections that changed, so the latest entry of each is kept.
+  const seen = new Map();
+  const height = (section) => seen.get(section)?.intersectionRect.height ?? 0;
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) seen.set(entry.target, entry);
+    const last = sections.at(-1);
+    let current = sections.reduce((best, section) => (height(section) > height(best) ? section : best));
+    if (height(sections[0]) === 0 && seen.get(last)?.intersectionRatio >= 0.99) current = last;
+    for (const [i, link] of links.entries()) {
+      if (sections[i] === current && height(current) > 0) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
+  for (const section of sections) observer.observe(section);
+}
+trackCurrentSection();
