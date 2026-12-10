@@ -122,6 +122,7 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .activity li:first-child { padding-top: 0; border-top: 0; }
 .activity time { color: var(--muted); }
 .activity .pr-number { font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
+.activity .cycle-time { color: var(--muted); }
 .activity .empty { display: block; }
 .upnext li { display: block; }
 .upnext .empty { color: var(--muted); }

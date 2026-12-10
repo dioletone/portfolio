@@ -297,6 +297,18 @@ function relativeTime(iso) {
   return "just now";
 }
 
+// Time from opened to merged, in the largest unit that fits: "12 min", "3 h", "2 d".
+// Null when either timestamp is missing or unreadable, or they are out of order.
+function formatDuration(from, to) {
+  const ms = Date.parse(to) - Date.parse(from);
+  if (!(ms >= 0)) return null;
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 1) return "<1 min";
+  if (minutes < 60) return minutes + " min";
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? hours + " h" : Math.round(minutes / 1440) + " d";
+}
+
 let unavailable = false;
 let oldestStale = Infinity;
 
@@ -426,7 +438,16 @@ function renderActivity(pulls) {
     if (Number.isInteger(pr.number)) link.append(el("span", "pr-number", "#" + pr.number), " ");
     link.append(pr.title);
     link.href = pr.url;
-    li.append(date, link);
+    // Entries cached before `created` was kept have no duration.
+    const duration = formatDuration(pr.created, pr.merged);
+    if (duration === null) {
+      li.append(date, link);
+    } else {
+      // The row is a two-column grid, so the title and its duration share one cell.
+      const title = el("span");
+      title.append(link, el("span", "cycle-time", " · " + duration));
+      li.append(date, title);
+    }
     return li;
   });
   document.getElementById("activity-list").replaceChildren(
@@ -449,7 +470,7 @@ const mergedCount = githubMergedCount().then(
 
 // Sorted by last update, so recently merged pull requests are on the first page.
 githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
-  pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, merged: pr.merged_at } : null
+  pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, created: pr.created_at, merged: pr.merged_at } : null
 )
   .then(async (pulls) => {
     noteIfStale(pulls);
