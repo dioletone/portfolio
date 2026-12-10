@@ -529,6 +529,11 @@ function pickLoopPull(pr) {
   return issue !== null && pr.head.repo?.full_name === "dioletone/portfolio" ? { issue, url: pr.html_url } : null;
 }
 
+// The size on the "Size:" line of an issue body, or null. The body can be null.
+function issueSize(body) {
+  return /^Size:\s*(XS|S)\b/m.exec(body ?? "")?.[1] ?? null;
+}
+
 // `rows` are the rendered rows, in the order of `issues`.
 function markInProgress(rows, issues, pulls) {
   for (const [i, row] of rows.entries()) {
@@ -554,6 +559,8 @@ function renderUpNext(issues) {
       li.append(" · ", time);
       keepCurrent(time);
     }
+    // Entries cached before the size was kept have none; they render without a chip.
+    if (issue.size) li.append(" ", el("span", "size", issue.size));
     return li;
   });
   document.getElementById("upnext-list").replaceChildren(
@@ -568,7 +575,7 @@ const loopPulls = githubList("pulls?state=open&per_page=" + PAGE, pickLoopPull).
 // The issues endpoint also lists pull requests; those carry a pull_request field.
 // Oldest first: the loop takes issues in that order, so the top row is the next one built.
 githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
-  issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at }
+  issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body) }
 )
   .then((issues) => {
     noteIfStale(issues);
