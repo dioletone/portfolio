@@ -15,7 +15,7 @@ class Node {
 }
 
 // `issues` is the open-issues response: an array, or an Error for an HTTP 500.
-async function run(issues) {
+async function run(issues, env = {}) {
   const byId = new Map();
   const getById = (id) => {
     if (!byId.has(id)) byId.set(id, new Node("div"));
@@ -28,10 +28,19 @@ async function run(issues) {
         : { ok: true, json: async () => [] },
     AbortSignal,
     sessionStorage: undefined,
-    document: { createElement: (tag) => new Node(tag), getElementById: getById, addEventListener() {}, hidden: false },
-    setInterval: () => 0,
+    document: Object.assign(env, {
+      createElement: (tag) => new Node(tag),
+      getElementById: getById,
+      addEventListener: (name, fn) => (env[name] = fn),
+      hidden: false,
+    }),
+    setInterval: (fn, ms) => (env.timers?.push({ fn, ms }), 1),
     clearInterval() {},
   });
+  if (env.now !== undefined) {
+    context.__env = env;
+    vm.runInContext("Date.now = () => __env.now", context);
+  }
   vm.runInContext(source, context);
   await new Promise((resolve) => setTimeout(resolve, 20));
   return getById;
@@ -98,4 +107,35 @@ test("a full first page shows the count as a lower bound", async () => {
 test("a failed request leaves the heading without a count", async () => {
   const getById = await run(new Error("x"));
   assert.equal(getById("upnext-count").textContent, "");
+});
+
+test("row times refresh every 60s from datetime, pausing while hidden", async () => {
+  const start = Date.parse("2026-12-09T12:00:00Z");
+  const env = { now: start, timers: [] };
+  const getById = await run([
+    { number: 2, title: "b", html_url: "u2", created_at: "2026-12-09T11:55:00Z" },
+    { number: 1, title: "a", html_url: "u1", created_at: "2026-12-09T09:00:00Z" },
+  ], env);
+  const times = getById("upnext-list").children.map((li) => li.children.at(-1));
+  const texts = () => times.map((t) => t.textContent);
+  const titles = times.map((t) => t.title);
+  assert.deepEqual(texts(), ["5 minutes ago", "3 hours ago"]);
+  assert.deepEqual(env.timers.map((t) => t.ms), [60000]);
+
+  env.now = start + 3600 * 1000;
+  env.timers[0].fn();
+  assert.deepEqual(texts(), ["1 hour ago", "4 hours ago"]);
+
+  env.hidden = true;
+  env.now = start + 2 * 3600 * 1000;
+  env.timers[0].fn();
+  assert.deepEqual(texts(), ["1 hour ago", "4 hours ago"]);
+  env.visibilitychange();
+  assert.deepEqual(texts(), ["1 hour ago", "4 hours ago"]);
+
+  env.hidden = false;
+  env.visibilitychange();
+  assert.deepEqual(texts(), ["2 hours ago", "5 hours ago"]);
+  assert.deepEqual(times.map((t) => t.title), titles);
+  assert.deepEqual(times.map((t) => t.dateTime), ["2026-12-09T11:55:00Z", "2026-12-09T09:00:00Z"]);
 });
