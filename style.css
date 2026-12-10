@@ -114,6 +114,7 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 3.5rem; border-bottom: var(--rule); }
 .chart-bar { flex: 1; background: var(--ink); min-height: 0; }
 .chart-bar-zero { min-height: 2px; background: var(--muted); }
+.chart-axis { display: flex; justify-content: space-between; margin-top: .25rem; color: var(--muted); font: .78rem var(--mono); }
 .chart-summary { margin: .5rem 0 0; color: var(--muted); font-size: .85rem; }
 .activity { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
 .activity li { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; gap: .25rem 1.5rem; padding: .75rem 0; border-top: var(--rule); }
