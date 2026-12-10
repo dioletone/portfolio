@@ -396,7 +396,8 @@ function renderChart(pulls) {
   const axis = el("div", "chart-axis");
   axis.append(el("span", null, dayLabel(0)), el("span", null, "Today"));
   const summary = el("p", "chart-summary",
-    total + (total === 1 ? " pull request" : " pull requests") + " merged in the last " + CHART_DAYS + " days");
+    total + (total === 1 ? " pull request" : " pull requests") + " merged in the last " + CHART_DAYS + " days" +
+    " · " + (counts[CHART_DAYS - 1] || "none") + " today");
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary);
   chart.hidden = false;
