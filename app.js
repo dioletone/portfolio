@@ -117,7 +117,7 @@ function setStat(key, text, href) {
 
 const REPO_URL = "https://github.com/dioletone/portfolio/";
 const MERGED_PRS_URL = REPO_URL + "pulls?q=is%3Apr+is%3Amerged";
-const CLOSED_ISSUES_URL = REPO_URL + "issues?q=is%3Aissue+is%3Aclosed";
+const CLOSED_ISSUES_URL = REPO_URL + "issues?q=is%3Aissue+is%3Aclosed+reason%3Acompleted";
 
 let activeTag = null;
 // One { project, li } per card, so filtering can hide cards without rebuilding (and losing focus).
@@ -234,10 +234,12 @@ function githubList(query, pick) {
   return cachedGithub(query, API + query, (raw) => ({ items: raw.map(pick).filter(Boolean), full: raw.length === PAGE }));
 }
 
-// Exact number of closed issues (pull requests excluded) from the search endpoint, which
+// Exact number of issues closed as completed (pull requests excluded) from the search endpoint, which
 // reports total_count; one item per page is enough. Returns { total } with the same stale fallback.
 const SEARCH_CLOSED_ISSUES =
-  "search/issues?q=" + encodeURIComponent("repo:dioletone/portfolio is:issue is:closed") + "&per_page=1";
+  "search/issues?q=" +
+  encodeURIComponent("repo:dioletone/portfolio is:issue is:closed reason:completed") +
+  "&per_page=1";
 function githubIssueCount() {
   return githubSearchCount(SEARCH_CLOSED_ISSUES);
 }
