@@ -22,10 +22,13 @@ async function run(issues, env = {}) {
     return byId.get(id);
   };
   const context = vm.createContext({
-    fetch: async (url) =>
-      (env.urls?.push(String(url)), String(url).includes("/issues?state=open"))
-        ? issues instanceof Error ? { ok: false, status: 500 } : { ok: true, json: async () => issues }
-        : { ok: true, json: async () => [] },
+    fetch: async (url) => {
+      env.urls?.push(String(url));
+      const body = String(url).includes("/issues?state=open") ? issues
+        : String(url).includes("/pulls?state=open") ? env.pulls ?? []
+        : [];
+      return body instanceof Error ? { ok: false, status: 500 } : { ok: true, json: async () => body };
+    },
     AbortSignal,
     sessionStorage: undefined,
     document: Object.assign(env, {
@@ -142,4 +145,51 @@ test("row times refresh every 60s from datetime, pausing while hidden", async ()
   assert.deepEqual(texts(), ["2 hours ago", "5 hours ago"]);
   assert.deepEqual(times.map((t) => t.title), titles);
   assert.deepEqual(times.map((t) => t.dateTime), ["2026-12-09T11:55:00Z", "2026-12-09T09:00:00Z"]);
+});
+
+const pull = (ref, url, repo = "dioletone/portfolio") => ({ html_url: url, head: { ref, repo: repo && { full_name: repo } } });
+const marker = (row) => row.children.find((c) => c.className?.startsWith("in-progress"));
+
+test("marks only the listed issue that has an open loop pull request, linking to it", async () => {
+  const env = { urls: [], pulls: [pull("loop/issue-2", "pr2"), pull("loop/issue-99", "pr99"), pull("feature/issue-1", "x")] };
+  const rows = (await run(queue(3), env))("upnext-list").children;
+  const link = marker(rows[1]);
+  assert.equal(link.tag, "a");
+  assert.equal(link.href, "pr2");
+  assert.equal(link.textContent, "In progress");
+  assert.equal(link.className, "in-progress status status-building");
+  assert.deepEqual(rows.map((row) => Boolean(marker(row))), [false, true, false]);
+  const query = env.urls.filter((u) => u.includes("/pulls?state=open"));
+  assert.equal(query.length, 1);
+  assert.equal(new URL(query[0]).searchParams.get("per_page"), "50");
+});
+
+test("no matching pull request, or one from a fork or deleted repository, marks nothing", async () => {
+  const pulls = [pull("loop/issue-12", "a"), pull("loop/issue-1-retry", "b"), pull("loop/issue-2", "c", "someone/portfolio"), pull("loop/issue-3", "d", null)];
+  const rows = (await run(queue(3), { pulls }))("upnext-list").children;
+  assert.equal(rows.length, 3);
+  assert.equal(rows.some(marker), false);
+});
+
+test("a failed open-pulls request leaves all rows unmarked and adds no error row or note", async () => {
+  const getById = await run(queue(3), { pulls: new Error("x") });
+  const rows = getById("upnext-list").children;
+  assert.equal(rows.length, 3);
+  assert.equal(rows.some(marker), false);
+  assert.equal(rows.some((row) => row.className === "empty"), false);
+  // The mock search responses already set the note; the failure must not change it.
+  assert.equal(getById("stats-note").textContent, (await run(queue(3)))("stats-note").textContent);
+  assert.equal(getById("upnext-count").textContent, "(3)");
+});
+
+test("loopIssue reads the number from any loop branch and nothing from other names", () => {
+  const context = vm.createContext({});
+  vm.runInContext(source.match(/function loopIssue[\s\S]*?\n}/)[0], context);
+  for (let i = 0; i < 500; i++) {
+    const n = Math.floor(Math.random() * 1e9);
+    assert.equal(context.loopIssue("loop/issue-" + n), n);
+    for (const ref of ["x/loop/issue-" + n, "loop/issue-" + n + "-x", "loop/issue--" + n, "issue-" + n]) {
+      assert.equal(context.loopIssue(ref), null, ref);
+    }
+  }
 });
