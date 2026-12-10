@@ -218,7 +218,7 @@ test("the size chip is kept alongside the time and the In progress marker", asyn
 test("the cached queue keeps the size but not the issue body", async () => {
   const stored = new Map();
   const context = vm.createContext({
-    fetch: async () => ({ ok: true, json: async () => [{ number: 1, title: "t", html_url: "u", body: "Size: XS\nsecret-body-text" }] }),
+    fetch: async () => ({ ok: true, json: async () => [{ number: 1, title: "t", html_url: "u", body: "Size: XS\nDepends-on: #42\nsecret-body-text" }] }),
     AbortSignal,
     sessionStorage: { getItem: () => null, setItem: (k, v) => stored.set(k, v) },
     document: { createElement: (tag) => new Node(tag), getElementById: () => new Node("div"), addEventListener() {} },
@@ -229,6 +229,7 @@ test("the cached queue keeps the size but not the issue body", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
   const [, value] = [...stored].find(([key]) => key.includes("issues?state=open"));
   assert.equal(JSON.parse(value).data.items[0].size, "XS");
+  assert.equal(JSON.parse(value).data.items[0].dependsOn, 42);
   assert.equal(value.includes("secret-body-text"), false);
 });
 
@@ -242,5 +243,37 @@ test("issueSize reads XS or S from a Size line anywhere in a body, and nothing o
     assert.equal(context.issueSize(noise() + "\nSize:" + spaces + size + "\n" + noise()), size);
     assert.equal(context.issueSize(noise() + "\nSize:" + spaces + size + "x\n" + noise()), null);
     assert.equal(context.issueSize(noise()), null);
+  }
+});
+
+const waits = (row) => row.children.find((c) => c.className === "waits-on");
+
+test("a row with a Depends-on line says which issue it waits on, linking to it", async () => {
+  const [row] = (await run([{ number: 43, title: "t", html_url: "u", body: "Value: x\r\nDepends-on: #42\r\n" }]))("upnext-list").children;
+  const link = waits(row);
+  assert.equal(link.tag, "a");
+  assert.equal(link.textContent, "#42");
+  assert.equal(link.href, "https://github.com/dioletone/portfolio/issues/42");
+  assert.equal(row.children[row.children.indexOf(link) - 1], " · waits on ");
+});
+
+test("a row without a Depends-on line is unchanged", async () => {
+  const bodies = [undefined, null, "no dependency", "This Depends-on: #42", "Depends-on: 42"];
+  const raw = bodies.map((body, n) => ({ number: n + 1, title: "t", html_url: "u", body }));
+  const rows = (await run(raw))("upnext-list").children;
+  assert.equal(rows.length, bodies.length);
+  for (const row of rows) assert.deepEqual(row.children.map((c) => c.tag), ["a"]);
+});
+
+test("issueDependsOn reads the number from a Depends-on line anywhere in a body, and nothing otherwise", () => {
+  const context = vm.createContext({});
+  vm.runInContext(source.match(/function issueDependsOn[\s\S]*?\n}/)[0], context);
+  const noise = () => Array.from({ length: Math.floor(Math.random() * 4) }, () => "line " + Math.random()).join("\n");
+  for (let i = 0; i < 500; i++) {
+    const n = 1 + Math.floor(Math.random() * 1e9);
+    const spaces = " ".repeat(Math.floor(Math.random() * 3));
+    assert.equal(context.issueDependsOn(noise() + "\nDepends-on:" + spaces + "#" + n + "\n" + noise()), n);
+    assert.equal(context.issueDependsOn(noise() + "\nsee Depends-on: #" + n + "\n" + noise()), null);
+    assert.equal(context.issueDependsOn(noise()), null);
   }
 });
