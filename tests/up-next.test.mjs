@@ -81,3 +81,21 @@ test("rows end with a time element when created_at is known, and render without 
   assert.ok(time.title);
   assert.equal(rows[1].children.some((c) => c.tag === "time"), false);
 });
+
+const queue = (length) => Array.from({ length }, (_, i) => ({ number: i + 1, title: "t", html_url: "u" }));
+
+test("the heading counts all open issues, not the listed rows, excluding pull requests", async () => {
+  const getById = await run([...queue(7), { number: 8, title: "a pr", html_url: "u", pull_request: {} }]);
+  assert.equal(getById("upnext-count").textContent, "(7)");
+  assert.equal(getById("upnext-list").children.length, 5);
+});
+
+test("a full first page shows the count as a lower bound", async () => {
+  const getById = await run(queue(50));
+  assert.equal(getById("upnext-count").textContent, "(50+)");
+});
+
+test("a failed request leaves the heading without a count", async () => {
+  const getById = await run(new Error("x"));
+  assert.equal(getById("upnext-count").textContent, "");
+});

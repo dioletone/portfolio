@@ -489,6 +489,7 @@ githubList("issues?state=open&per_page=" + PAGE, (issue) =>
   .then((issues) => {
     noteIfStale(issues);
     renderUpNext(issues);
+    document.getElementById("upnext-count").textContent = "(" + countText(issues) + ")";
   })
   .catch(() => {
     showUnavailable();
