@@ -136,7 +136,13 @@ function tagButton(label, value, count) {
   return button;
 }
 
-function applyTag(tag) {
+// What a screen reader hears after the filter changes; a null tag means "All".
+function filterStatus(count, tag) {
+  return count + (count === 1 ? " project" : " projects") + (tag === null ? " shown" : " tagged " + tag);
+}
+
+// `announce` is false on the first render, so page load stays quiet.
+function applyTag(tag, announce = true) {
   activeTag = tag;
   let visible = 0;
   for (const { project, li } of cards) {
@@ -148,6 +154,7 @@ function applyTag(tag) {
   }
   document.getElementById("projects-empty").hidden = visible > 0;
   document.getElementById("project-count").textContent = "(" + visible + ")";
+  if (announce) document.getElementById("filter-status").textContent = filterStatus(visible, tag);
 
   // Keep the view shareable without adding history entries; the hash is left as it is.
   const url = new URL(location.href);
@@ -198,7 +205,7 @@ function render(projects) {
   filter.replaceChildren(tagButton("All", null, projects.length),
     ...tags.map((t) => tagButton(t, t, projects.filter((p) => hasTag(p, t)).length)));
   filter.hidden = false;
-  applyTag(resolveTag(new URLSearchParams(location.search).get("tag"), tags));
+  applyTag(resolveTag(new URLSearchParams(location.search).get("tag"), tags), false);
   setStat("projects", String(projects.length));
 }
 
