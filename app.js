@@ -330,22 +330,24 @@ function showLastMerge(merged, url) {
   link.href = url;
   link.append(time);
   document.getElementById("stat-last").replaceChildren(link);
-  keepLastMergeCurrent(time);
+  keepCurrent(time);
 }
 
-// Recompute the relative text from the datetime attribute; no refetch, tooltip untouched.
-let lastMergeTimer = null;
-let lastMergeRefresh = null;
-function keepLastMergeCurrent(time) {
-  if (lastMergeTimer !== null) clearInterval(lastMergeTimer);
-  else document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && lastMergeRefresh) lastMergeRefresh();
+// Recompute relative texts from their datetime attributes; no refetch, tooltips untouched.
+// One timer serves every registered time element.
+const liveTimes = [];
+let liveTimer = null;
+function refreshTimes() {
+  for (const time of liveTimes) time.textContent = relativeTime(time.dateTime);
+}
+function keepCurrent(time) {
+  liveTimes.push(time);
+  if (liveTimer !== null) return;
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshTimes();
   });
-  lastMergeRefresh = () => {
-    time.textContent = relativeTime(time.dateTime);
-  };
-  lastMergeTimer = setInterval(() => {
-    if (!document.hidden) lastMergeRefresh();
+  liveTimer = setInterval(() => {
+    if (!document.hidden) refreshTimes();
   }, 60000);
 }
 
@@ -474,6 +476,7 @@ function renderUpNext(issues) {
       time.dateTime = issue.created;
       time.title = formatLocalDate(issue.created);
       li.append(" · ", time);
+      keepCurrent(time);
     }
     return li;
   });
