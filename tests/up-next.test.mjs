@@ -23,7 +23,7 @@ async function run(issues, env = {}) {
   };
   const context = vm.createContext({
     fetch: async (url) =>
-      String(url).includes("/issues?state=open")
+      (env.urls?.push(String(url)), String(url).includes("/issues?state=open"))
         ? issues instanceof Error ? { ok: false, status: 500 } : { ok: true, json: async () => issues }
         : { ok: true, json: async () => [] },
     AbortSignal,
@@ -46,16 +46,20 @@ async function run(issues, env = {}) {
   return getById;
 }
 
-test("lists up to 5 open issues, dropping pull requests, linked", async () => {
+test("lists the 5 oldest open issues, oldest first, dropping pull requests, linked", async () => {
   const raw = [];
-  for (let n = 20; n >= 10; n--) raw.push({ number: n, title: "issue " + n, html_url: "u" + n, ...(n === 19 ? { pull_request: {} } : {}) });
-  const rows = (await run(raw))("upnext-list").children;
+  for (let n = 10; n <= 20; n++) raw.push({ number: n, title: "issue " + n, html_url: "u" + n, ...(n === 11 ? { pull_request: {} } : {}) });
+  const env = { urls: [] };
+  const rows = (await run(raw, env))("upnext-list").children;
+  const query = env.urls.find((u) => u.includes("/issues?state=open"));
+  assert.equal(new URL(query).searchParams.get("sort"), "created");
+  assert.equal(new URL(query).searchParams.get("direction"), "asc");
   assert.equal(rows.length, 5);
-  assert.deepEqual(rows.map((li) => li.children[0].href), ["u20", "u18", "u17", "u16", "u15"]);
+  assert.deepEqual(rows.map((li) => li.children[0].href), ["u10", "u12", "u13", "u14", "u15"]);
   const link = rows[0].children[0];
   assert.equal(link.tag, "a");
-  assert.equal(link.children[0].textContent, "#20");
-  assert.ok(link.children.includes("issue 20"));
+  assert.equal(link.children[0].textContent, "#10");
+  assert.ok(link.children.includes("issue 10"));
 });
 
 test("no open issues shows the muted empty row", async () => {
