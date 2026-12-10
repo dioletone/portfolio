@@ -124,6 +124,7 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .activity .empty { display: block; }
 .upnext li { display: block; }
 .upnext .empty { color: var(--muted); }
+.upnext .in-progress { display: inline-block; min-height: 24px; font: .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .all-merged { margin: 1rem 0 0; }
 
 /* How it works: numbered columns split by vertical hairlines */

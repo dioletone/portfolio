@@ -465,6 +465,29 @@ githubIssueCount()
   })
   .catch(showUnavailable);
 
+// The issue number a loop branch is named after, or null for any other branch.
+function loopIssue(ref) {
+  const match = /^loop\/issue-(\d+)$/.exec(ref);
+  return match ? Number(match[1]) : null;
+}
+
+// Only branches in this repository count: anyone can open a pull request from a fork under a loop branch name.
+function pickLoopPull(pr) {
+  const issue = loopIssue(pr.head.ref);
+  return issue !== null && pr.head.repo?.full_name === "dioletone/portfolio" ? { issue, url: pr.html_url } : null;
+}
+
+// `rows` are the rendered rows, in the order of `issues`.
+function markInProgress(rows, issues, pulls) {
+  for (const [i, row] of rows.entries()) {
+    const pull = pulls.find((p) => p.issue === issues[i].number);
+    if (!pull) continue;
+    const link = el("a", "in-progress status status-building", "In progress");
+    link.href = pull.url;
+    row.append(" · ", link);
+  }
+}
+
 function renderUpNext(issues) {
   const rows = issues.items.slice(0, 5).map((issue) => {
     const li = el("li");
@@ -484,7 +507,11 @@ function renderUpNext(issues) {
   document.getElementById("upnext-list").replaceChildren(
     ...(rows.length ? rows : [el("li", "empty", "Nothing queued right now.")])
   );
+  return rows;
 }
+
+// Settles on its own so the queue never waits for it. The marker is an extra: on failure there is none.
+const loopPulls = githubList("pulls?state=open&per_page=" + PAGE, pickLoopPull).catch(() => null);
 
 // The issues endpoint also lists pull requests; those carry a pull_request field.
 // Oldest first: the loop takes issues in that order, so the top row is the next one built.
@@ -493,8 +520,13 @@ githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (iss
 )
   .then((issues) => {
     noteIfStale(issues);
-    renderUpNext(issues);
+    const rows = renderUpNext(issues);
     document.getElementById("upnext-count").textContent = "(" + countText(issues) + ")";
+    loopPulls.then((pulls) => {
+      if (!pulls) return;
+      noteIfStale(pulls);
+      markInProgress(rows, issues.items, pulls.items);
+    });
   })
   .catch(() => {
     showUnavailable();
