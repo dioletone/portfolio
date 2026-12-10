@@ -196,13 +196,23 @@ test("loopIssue reads the number from any loop branch and nothing from other nam
 
 const chip = (row) => row.children.find((c) => c.className === "size");
 
+// Checks the chip's hidden prefix and title, and returns its visible text.
+function chipSize(row) {
+  const size = chip(row);
+  if (!size) return null;
+  const [prefix, visible, ...rest] = size.children;
+  assert.deepEqual([prefix.className, prefix.textContent, rest.length], ["visually-hidden", "Size ", 0]);
+  assert.equal(size.title, { XS: "≤50 changed lines", S: "≤150 changed lines" }[visible]);
+  return visible;
+}
+
 test("a row shows the size from its issue body, and no chip without one", async () => {
   const bodies = ["Value: x\r\nSize: XS (≤50 changed lines)\r\n", "Size: S", "no size line", null, undefined, "Size: M", "The Size: XS"];
   for (let i = 0; i < bodies.length; i += 5) {
     const raw = bodies.slice(i, i + 5).map((body, n) => ({ number: n + 1, title: "t", html_url: "u", body }));
     const rows = (await run(raw))("upnext-list").children;
     assert.equal(rows.length, raw.length);
-    assert.deepEqual(rows.map((row) => chip(row)?.textContent ?? null), i === 0 ? ["XS", "S", null, null, null] : [null, null]);
+    assert.deepEqual(rows.map(chipSize), i === 0 ? ["XS", "S", null, null, null] : [null, null]);
   }
 });
 
@@ -210,7 +220,7 @@ test("the size chip is kept alongside the time and the In progress marker", asyn
   const raw = [{ number: 1, title: "t", html_url: "u", created_at: "2026-12-09T09:00:00Z", body: "Size: S" }];
   const [row] = (await run(raw, { pulls: [pull("loop/issue-1", "pr1")] }))("upnext-list").children;
   assert.equal(chip(row).tag, "span");
-  assert.equal(chip(row).textContent, "S");
+  assert.equal(chipSize(row), "S");
   assert.ok(row.children.some((c) => c.tag === "time"));
   assert.equal(marker(row).href, "pr1");
 });

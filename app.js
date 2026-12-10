@@ -543,6 +543,9 @@ function issueSize(body) {
   return /^Size:\s*(XS|S)\b/m.exec(body ?? "")?.[1] ?? null;
 }
 
+// What each size from issueSize stands for.
+const SIZE_MEANINGS = { XS: "≤50 changed lines", S: "≤150 changed lines" };
+
 // The issue number on the "Depends-on:" line of an issue body, or null. The body can be null.
 function issueDependsOn(body) {
   const match = /^Depends-on:\s*#(\d+)/m.exec(body ?? "");
@@ -575,7 +578,12 @@ function renderUpNext(issues) {
       keepCurrent(time);
     }
     // Entries cached before the size was kept have none; they render without a chip.
-    if (issue.size) li.append(" ", el("span", "size", issue.size));
+    if (issue.size) {
+      const size = el("span", "size");
+      size.title = SIZE_MEANINGS[issue.size];
+      size.append(el("span", "visually-hidden", "Size "), issue.size);
+      li.append(" ", size);
+    }
     // On a single page, a blocker that is not listed is closed. A full page cannot tell.
     if (issue.dependsOn && (issues.full || issues.items.some((other) => other.number === issue.dependsOn))) {
       const blocker = el("a", "waits-on", "#" + issue.dependsOn);
