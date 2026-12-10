@@ -386,17 +386,24 @@ function renderChart(pulls) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (CHART_DAYS - 1) + i);
     return d.getDate() + " " + MONTHS[d.getMonth()];
   };
+  // With more pages unread, days that ended before the oldest loaded merge have no data, not zero merges.
+  const oldest = pulls.full ? Math.min(...pulls.items.map((pr) => Date.parse(pr.merged))) : -Infinity;
+  const isUnknown = (i) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() - (CHART_DAYS - 2) + i).getTime() <= oldest;
   for (const [i, n] of counts.entries()) {
     const bar = el("span", "chart-bar");
-    bar.title = dayLabel(i) + ": " + n + " merged";
+    bar.title = dayLabel(i) + (isUnknown(i) ? ": not loaded" : ": " + n + " merged");
     bar.style.height = Math.round((n / peak) * 100) + "%";
-    if (n === 0) bar.className += " chart-bar-zero";
+    if (isUnknown(i)) bar.className += " chart-bar-unknown";
+    else if (n === 0) bar.className += " chart-bar-zero";
     bars.append(bar);
   }
   const axis = el("div", "chart-axis");
   axis.append(el("span", null, dayLabel(0)), el("span", null, "Today"));
+  const partial = isUnknown(0);
   const summary = el("p", "chart-summary",
-    total + (total === 1 ? " pull request" : " pull requests") + " merged in the last " + CHART_DAYS + " days" +
+    total + (partial ? "+" : "") + (total === 1 && !partial ? " pull request" : " pull requests") +
+    " merged in the last " + CHART_DAYS + " days" +
     " · " + (counts[CHART_DAYS - 1] || "none") + " today");
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary);

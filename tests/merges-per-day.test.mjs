@@ -39,3 +39,66 @@ test("counts never exceed the input and the length is fixed", () => {
     assert.ok(counts.reduce((a, b) => a + b, 0) <= n);
   }
 });
+
+class Node {
+  constructor(tag) {
+    Object.assign(this, { tag, children: [], style: {} });
+  }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  setAttribute() {}
+}
+
+// Renders the chart on 10 Dec (local), so the first chart day is 27 Nov.
+// `full` is what githubList reports when the API returned a whole page.
+function render(merged, full) {
+  const chart = new Node("div");
+  context.document = { createElement: (tag) => new Node(tag), getElementById: () => chart };
+  context.__now = Date.parse("2026-12-10T12:00:00+07:00");
+  vm.runInContext("Date.now = () => globalThis.__now", context);
+  context.renderChart({ items: merged.map((m) => ({ merged: m })), full });
+  const [bars, , summary] = chart.children;
+  return { bars: bars.children, summary: summary.textContent };
+}
+const unknown = (bars) => bars.filter((bar) => bar.className.includes("chart-bar-unknown"));
+
+test("a full page marks the days before its oldest merge as not loaded", () => {
+  const { bars, summary } = render(["2026-12-10T09:00:00+07:00", "2026-12-08T23:59:59+07:00"], true);
+  assert.equal(summary, "2+ pull requests merged in the last 14 days · 1 today");
+  assert.equal(unknown(bars).length, 11); // 27 Nov to 7 Dec
+  assert.equal(bars[0].title, "27 Nov: not loaded");
+  assert.equal(bars[10].title, "7 Dec: not loaded");
+  assert.equal(bars[10].className, "chart-bar chart-bar-unknown");
+  assert.equal(bars[11].title, "8 Dec: 1 merged");
+  assert.equal(bars[12].className, "chart-bar chart-bar-zero");
+});
+
+test("a lower bound of one is still plural", () => {
+  const { summary } = render(["2026-12-10T09:00:00+07:00"], true);
+  assert.equal(summary, "1+ pull requests merged in the last 14 days · 1 today");
+});
+
+test("a full page with no merges at all loads no day", () => {
+  const { bars, summary } = render([], true);
+  assert.equal(unknown(bars).length, 14);
+  assert.equal(summary, "0+ pull requests merged in the last 14 days · none today");
+});
+
+test("the first unmarked day is the oldest merge's local day", () => {
+  const edge = render(["2026-11-28T00:00:00+07:00"], true);
+  assert.equal(unknown(edge.bars).length, 1);
+  assert.match(edge.summary, /^1\+ /);
+});
+
+test("nothing is marked for a short page or one reaching the first chart day", () => {
+  for (const [merged, full] of [
+    [["2026-12-08T12:00:00+07:00"], false],
+    [["2026-11-27T23:59:59+07:00"], true],
+    [["2026-12-08T12:00:00+07:00", "2026-11-01T12:00:00+07:00"], true],
+  ]) {
+    const { bars, summary } = render(merged, full);
+    assert.equal(unknown(bars).length, 0);
+    assert.match(summary, /^1 pull request merged/);
+    assert.equal(bars[1].title, "28 Nov: 0 merged");
+  }
+});
