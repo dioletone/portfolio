@@ -534,6 +534,12 @@ function issueSize(body) {
   return /^Size:\s*(XS|S)\b/m.exec(body ?? "")?.[1] ?? null;
 }
 
+// The issue number on the "Depends-on:" line of an issue body, or null. The body can be null.
+function issueDependsOn(body) {
+  const match = /^Depends-on:\s*#(\d+)/m.exec(body ?? "");
+  return match ? Number(match[1]) : null;
+}
+
 // `rows` are the rendered rows, in the order of `issues`.
 function markInProgress(rows, issues, pulls) {
   for (const [i, row] of rows.entries()) {
@@ -561,6 +567,11 @@ function renderUpNext(issues) {
     }
     // Entries cached before the size was kept have none; they render without a chip.
     if (issue.size) li.append(" ", el("span", "size", issue.size));
+    if (issue.dependsOn) {
+      const blocker = el("a", "waits-on", "#" + issue.dependsOn);
+      blocker.href = REPO_URL + "issues/" + issue.dependsOn;
+      li.append(" · waits on ", blocker);
+    }
     return li;
   });
   document.getElementById("upnext-list").replaceChildren(
@@ -575,7 +586,7 @@ const loopPulls = githubList("pulls?state=open&per_page=" + PAGE, pickLoopPull).
 // The issues endpoint also lists pull requests; those carry a pull_request field.
 // Oldest first: the loop takes issues in that order, so the top row is the next one built.
 githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
-  issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body) }
+  issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body), dependsOn: issueDependsOn(issue.body) }
 )
   .then((issues) => {
     noteIfStale(issues);
