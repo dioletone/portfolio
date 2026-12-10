@@ -486,8 +486,9 @@ function renderUpNext(issues) {
   );
 }
 
-// The issues endpoint also lists pull requests; those carry a pull_request field. Newest first by default.
-githubList("issues?state=open&per_page=" + PAGE, (issue) =>
+// The issues endpoint also lists pull requests; those carry a pull_request field.
+// Oldest first: the loop takes issues in that order, so the top row is the next one built.
+githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
   issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at }
 )
   .then((issues) => {
