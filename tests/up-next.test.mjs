@@ -193,3 +193,54 @@ test("loopIssue reads the number from any loop branch and nothing from other nam
     }
   }
 });
+
+const chip = (row) => row.children.find((c) => c.className === "size");
+
+test("a row shows the size from its issue body, and no chip without one", async () => {
+  const bodies = ["Value: x\r\nSize: XS (≤50 changed lines)\r\n", "Size: S", "no size line", null, undefined, "Size: M", "The Size: XS"];
+  for (let i = 0; i < bodies.length; i += 5) {
+    const raw = bodies.slice(i, i + 5).map((body, n) => ({ number: n + 1, title: "t", html_url: "u", body }));
+    const rows = (await run(raw))("upnext-list").children;
+    assert.equal(rows.length, raw.length);
+    assert.deepEqual(rows.map((row) => chip(row)?.textContent ?? null), i === 0 ? ["XS", "S", null, null, null] : [null, null]);
+  }
+});
+
+test("the size chip is kept alongside the time and the In progress marker", async () => {
+  const raw = [{ number: 1, title: "t", html_url: "u", created_at: "2026-12-09T09:00:00Z", body: "Size: S" }];
+  const [row] = (await run(raw, { pulls: [pull("loop/issue-1", "pr1")] }))("upnext-list").children;
+  assert.equal(chip(row).tag, "span");
+  assert.equal(chip(row).textContent, "S");
+  assert.ok(row.children.some((c) => c.tag === "time"));
+  assert.equal(marker(row).href, "pr1");
+});
+
+test("the cached queue keeps the size but not the issue body", async () => {
+  const stored = new Map();
+  const context = vm.createContext({
+    fetch: async () => ({ ok: true, json: async () => [{ number: 1, title: "t", html_url: "u", body: "Size: XS\nsecret-body-text" }] }),
+    AbortSignal,
+    sessionStorage: { getItem: () => null, setItem: (k, v) => stored.set(k, v) },
+    document: { createElement: (tag) => new Node(tag), getElementById: () => new Node("div"), addEventListener() {} },
+    setInterval: () => 1,
+    clearInterval() {},
+  });
+  vm.runInContext(source, context);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const [, value] = [...stored].find(([key]) => key.includes("issues?state=open"));
+  assert.equal(JSON.parse(value).data.items[0].size, "XS");
+  assert.equal(value.includes("secret-body-text"), false);
+});
+
+test("issueSize reads XS or S from a Size line anywhere in a body, and nothing otherwise", () => {
+  const context = vm.createContext({});
+  vm.runInContext(source.match(/function issueSize[\s\S]*?\n}/)[0], context);
+  const noise = () => Array.from({ length: Math.floor(Math.random() * 4) }, () => "line " + Math.random()).join("\n");
+  for (let i = 0; i < 500; i++) {
+    const size = Math.random() < 0.5 ? "XS" : "S";
+    const spaces = " ".repeat(Math.floor(Math.random() * 3));
+    assert.equal(context.issueSize(noise() + "\nSize:" + spaces + size + "\n" + noise()), size);
+    assert.equal(context.issueSize(noise() + "\nSize:" + spaces + size + "x\n" + noise()), null);
+    assert.equal(context.issueSize(noise()), null);
+  }
+});
