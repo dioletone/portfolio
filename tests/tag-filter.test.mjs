@@ -56,7 +56,7 @@ function page(href = "https://example.test/portfolio/", list = projects) {
     buttons,
     cards,
     button: (label) => buttons.find((b) => (b.dataset.tag ?? "All") === label && b.tag === "button"),
-    shown: () => cards.filter((c) => !c.hidden).map((c) => [...c.walk()].find((n) => n.tag === "h3").textContent),
+    shown: () => cards.filter((c) => !c.hidden).map((c) => [...c.walk()].find((n) => n.tag === "h3").children[0].textContent),
     pressed: () => buttons.filter((b) => b.attributes["aria-pressed"] === "true").map((b) => b.dataset.tag ?? "All"),
     count: () => byId.get("project-count").textContent,
     status: () => byId.get("filter-status").textContent,

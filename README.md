@@ -11,6 +11,9 @@ Built by Claude Code on my harness.
 ## Filtering by tag
 Click a tag to filter the project grid. Add `?tag=<tag>` to the URL to share a filtered view.
 
+## Linking to one project
+Click a project's name to get its link, such as `#project-claude-code-harness`.
+
 ## Adding a project
 Add an entry to `projects.json`. Allowed keys: `name`, `summary`, `repo`, `url`, `status`, `started`, `tags`.
 `url` is optional; `repo` and `started` must be present (`null` if there is none). Tags must be unique

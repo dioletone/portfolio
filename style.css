@@ -85,6 +85,8 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .thumb { display: block; width: 100%; aspect-ratio: 24 / 9; background: var(--paper); fill: var(--ink); border-bottom: var(--rule); }
 .project-body { display: flex; flex: 1; flex-direction: column; padding: 1.25rem; }
 .project h3 { margin: 0; font: 400 1.6rem/1.15 var(--serif); }
+.project h3 a { text-decoration: none; }
+.project h3 a:hover { text-decoration: underline; }
 .summary { margin: .5rem 0 1rem; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: auto; color: var(--muted); }
 .status::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .4rem; border: 1px solid; border-radius: 50%; }
