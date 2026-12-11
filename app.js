@@ -567,6 +567,11 @@ function issueDependsOn(body) {
   return match ? Number(match[1]) : null;
 }
 
+// The text on the "Value:" line of an issue body, or null. The body can be null.
+function issueValue(body) {
+  return /^Value:(.*)$/m.exec(body ?? "")?.[1].trim() || null;
+}
+
 // `rows` are the rendered rows, in the order of `issues`.
 function markInProgress(rows, issues, pulls) {
   for (const [i, row] of rows.entries()) {
@@ -575,6 +580,8 @@ function markInProgress(rows, issues, pulls) {
     const link = el("a", "in-progress status status-building", "In progress");
     link.href = pull.url;
     row.append(" · ", link);
+    // Appending it again moves the Value line back below the marker.
+    if (row.valueLine) row.append(row.valueLine);
   }
 }
 
@@ -604,6 +611,11 @@ function renderUpNext(issues) {
       const blocker = el("a", "waits-on", "#" + issue.dependsOn);
       blocker.href = REPO_URL + "issues/" + issue.dependsOn;
       li.append(" · waits on ", blocker);
+    }
+    // Entries cached before the value was kept have none.
+    if (issue.value) {
+      li.valueLine = el("span", "value", issue.value);
+      li.append(li.valueLine);
     }
     return li;
   });
@@ -708,7 +720,7 @@ function loadGithub() {
   // The issues endpoint also lists pull requests; those carry a pull_request field.
   // Oldest first: the loop takes issues in that order, so the top row is the next one built.
   const queue = githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
-    issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body), dependsOn: issueDependsOn(issue.body) }
+    issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body), dependsOn: issueDependsOn(issue.body), value: issueValue(issue.body) }
   )
     .then((issues) => {
       noteIfStale(issues);

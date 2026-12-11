@@ -10,7 +10,11 @@ class Node {
     Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
   setAttribute() {}
-  append(...nodes) { this.children.push(...nodes); }
+  // As in the DOM, appending a node that is already a child moves it.
+  append(...nodes) {
+    this.children = this.children.filter((c) => typeof c === "string" || !nodes.includes(c));
+    this.children.push(...nodes);
+  }
   replaceChildren(...nodes) { this.children = nodes; }
 }
 
@@ -299,5 +303,63 @@ test("issueDependsOn reads the number from a Depends-on line anywhere in a body,
     assert.equal(context.issueDependsOn(noise() + "\nDepends-on:" + spaces + "#" + n + "\n" + noise()), n);
     assert.equal(context.issueDependsOn(noise() + "\nsee Depends-on: #" + n + "\n" + noise()), null);
     assert.equal(context.issueDependsOn(noise()), null);
+  }
+});
+
+const valueLine = (row) => row.children.find((c) => c.className === "value");
+
+test("a row shows its Value line as plain text, last in the row", async () => {
+  const raw = [{ number: 1, title: "t", html_url: "u", created_at: "2026-12-09T09:00:00Z", body: "Value: <b>faster</b> pages\r\nSize: S" }];
+  const [row] = (await run(raw))("upnext-list").children;
+  const line = valueLine(row);
+  assert.equal(line.tag, "span");
+  assert.equal(line.textContent, "<b>faster</b> pages");
+  assert.equal(line.children.length, 0);
+  assert.equal(row.children.at(-1), line);
+});
+
+test("the In progress marker stays above the Value line", async () => {
+  const raw = [{ number: 1, title: "t", html_url: "u", body: "Value: v" }];
+  const [row] = (await run(raw, { pulls: [pull("loop/issue-1", "pr1")] }))("upnext-list").children;
+  assert.deepEqual(row.children.slice(1).map((c) => c.className ?? c), [" · ", "in-progress status status-building", "value"]);
+});
+
+test("a row without a Value line is unchanged", async () => {
+  const raw = [undefined, null, "no value", "The Value: x", "Value:   \nnext"].map((body, n) => ({ number: n + 1, title: "t", html_url: "u", body }));
+  const rows = (await run(raw))("upnext-list").children;
+  assert.equal(rows.length, raw.length);
+  for (const row of rows) assert.deepEqual(row.children.map((c) => c.tag), ["a"]);
+});
+
+test("an entry cached before the value was kept renders without a Value line", async () => {
+  const data = { items: [{ number: 1, title: "t", url: "u" }], full: false };
+  const sessionStorage = { getItem: (k) => (k.includes("issues?state=open") ? JSON.stringify({ at: Date.now(), data }) : null), setItem() {} };
+  const list = new Node("ol");
+  const context = vm.createContext({
+    fetch: async () => ({ ok: true, json: async () => [] }),
+    AbortSignal,
+    sessionStorage,
+    document: { createElement: (tag) => new Node(tag), getElementById: (id) => (id === "upnext-list" ? list : new Node("div")), addEventListener() {} },
+    setInterval: () => 1,
+    clearInterval() {},
+  });
+  vm.runInContext(source, context);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(list.children[0].children.map((c) => c.tag), ["a"]);
+});
+
+test("issueValue reads the trimmed rest of a Value line, and nothing otherwise", () => {
+  const context = vm.createContext({});
+  vm.runInContext(source.match(/function issueValue[\s\S]*?\n}/)[0], context);
+  for (const body of [null, undefined, "", "Value:", "Value: \r\nnext line", "see Value: x", " Value: x"]) {
+    assert.equal(context.issueValue(body), null, JSON.stringify(body));
+  }
+  const noise = () => Array.from({ length: Math.floor(Math.random() * 4) }, () => "line " + Math.random()).join("\n");
+  for (let i = 0; i < 500; i++) {
+    const text = "v " + Math.random() + " <i>&";
+    const pad = " ".repeat(Math.floor(Math.random() * 3));
+    const eol = Math.random() < 0.5 ? "\n" : "\r\n";
+    assert.equal(context.issueValue(noise() + eol + "Value:" + pad + text + pad + eol + noise()), text);
+    assert.equal(context.issueValue(noise()), null);
   }
 });
