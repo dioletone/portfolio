@@ -82,6 +82,8 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .project { display: flex; flex-direction: column; border: var(--rule); overflow-wrap: anywhere; }
 /* 1px outline outside the 1px border reads as 2px without moving anything. */
 .project:hover { outline: 1px solid var(--ink); }
+/* The card named by the URL fragment; after :hover so hovering it keeps this outline. */
+.project:target { outline: 2px solid var(--signal); }
 /* Theme variables make the thumbnail invert in dark mode. */
 .thumb { display: block; width: 100%; aspect-ratio: 24 / 9; background: var(--paper); fill: var(--ink); border-bottom: var(--rule); }
 .project-body { display: flex; flex: 1; flex-direction: column; padding: 1.25rem; }
