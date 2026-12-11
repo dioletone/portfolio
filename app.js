@@ -385,13 +385,15 @@ function showLastMerge(merged, url) {
 // Recompute relative texts (time elements and the cached-data note) and roll the chart over on a
 // new local day; no refetch, tooltips of existing times untouched.
 // One timer serves them all.
-const liveTimes = [];
+let liveTimes = [];
 let liveTimer = null;
 // What the chart was last rendered from, and on which local day.
 let chartPulls = null;
 let chartDay = "";
 function refreshTimes() {
   if (chartPulls && new Date(Date.now()).toDateString() !== chartDay) renderChart(chartPulls);
+  // A reload replaces rows; forget the times that left the page.
+  liveTimes = liveTimes.filter((time) => time.isConnected !== false);
   for (const time of liveTimes) time.textContent = relativeTime(time.dateTime);
   if (unavailable || oldestStale === Infinity) return;
   // The note is a live region: write only a changed age, so it is not re-announced.
@@ -402,9 +404,6 @@ function refreshTimes() {
 function keepCurrent(time) {
   liveTimes.push(time);
   if (liveTimer !== null) return;
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshTimes();
-  });
   liveTimer = setInterval(() => {
     if (!document.hidden) refreshTimes();
   }, 60000);
@@ -535,49 +534,6 @@ function renderActivity(pulls) {
   );
 }
 
-// Resolves to the exact merged count, or null when the search failed with nothing cached
-// (the stat then falls back to the count from the pulls list).
-const mergedCount = githubMergedCount().then(
-  (merged) => {
-    noteIfStale(merged);
-    return merged.total;
-  },
-  (error) => {
-    showUnavailable(error);
-    return null;
-  }
-);
-
-// Sorted by last update, so recently merged pull requests are on the first page.
-githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
-  pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, created: pr.created_at, merged: pr.merged_at } : null
-)
-  .then(async (pulls) => {
-    noteIfStale(pulls);
-    // ISO timestamps in the same zone compare as strings.
-    pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
-    if (pulls.items.length) showLastMerge(pulls.items[0].merged, pulls.items[0].url);
-    renderActivity(pulls);
-    const total = await mergedCount;
-    setStat("merged", total === null ? countText(pulls) : String(total), MERGED_PRS_URL);
-  })
-  .catch((error) => {
-    showUnavailable(error);
-    document.getElementById("activity-list").replaceChildren(
-      el("li", "empty", "— Could not load recent activity from GitHub.")
-    );
-    mergedCount.then((total) => {
-      if (total !== null) setStat("merged", String(total), MERGED_PRS_URL);
-    });
-  });
-
-githubIssueCount()
-  .then((issues) => {
-    noteIfStale(issues);
-    setStat("issues", String(issues.total), CLOSED_ISSUES_URL);
-  })
-  .catch(showUnavailable);
-
 // The issue number a loop branch is named after, or null for any other branch.
 function loopIssue(ref) {
   const match = /^loop\/issue-(\d+)$/.exec(ref);
@@ -650,30 +606,99 @@ function renderUpNext(issues) {
   return rows;
 }
 
-// Settles on its own so the queue never waits for it. The marker is an extra: on failure there is none.
-const loopPulls = githubList("pulls?state=open&per_page=" + PAGE, pickLoopPull).catch(() => null);
+// When the last load settled; Infinity while one is running, so loads never overlap.
+let loadedAt = Infinity;
 
-// The issues endpoint also lists pull requests; those carry a pull_request field.
-// Oldest first: the loop takes issues in that order, so the top row is the next one built.
-githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
-  issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body), dependsOn: issueDependsOn(issue.body) }
-)
-  .then((issues) => {
-    noteIfStale(issues);
-    const rows = renderUpNext(issues);
-    document.getElementById("upnext-count").textContent = "(" + countText(issues) + ")";
-    loopPulls.then((pulls) => {
-      if (!pulls) return;
+// Loads and renders everything that comes from GitHub, on page load and again on return to the tab.
+function loadGithub() {
+  loadedAt = Infinity;
+  // The note is shown only after a failure or a stale fallback; otherwise it is already hidden.
+  if (unavailable || oldestStale !== Infinity) document.getElementById("stats-note").hidden = true;
+  unavailable = false;
+  oldestStale = Infinity;
+  latestReset = 0;
+
+  // Resolves to the exact merged count, or null when the search failed with nothing cached
+  // (the stat then falls back to the count from the pulls list).
+  const mergedCount = githubMergedCount().then(
+    (merged) => {
+      noteIfStale(merged);
+      return merged.total;
+    },
+    (error) => {
+      showUnavailable(error);
+      return null;
+    }
+  );
+
+  // Sorted by last update, so recently merged pull requests are on the first page.
+  const activity = githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
+    pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, created: pr.created_at, merged: pr.merged_at } : null
+  )
+    .then(async (pulls) => {
       noteIfStale(pulls);
-      markInProgress(rows, issues.items, pulls.items);
+      // ISO timestamps in the same zone compare as strings.
+      pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
+      if (pulls.items.length) showLastMerge(pulls.items[0].merged, pulls.items[0].url);
+      renderActivity(pulls);
+      const total = await mergedCount;
+      setStat("merged", total === null ? countText(pulls) : String(total), MERGED_PRS_URL);
+    })
+    .catch((error) => {
+      showUnavailable(error);
+      document.getElementById("activity-list").replaceChildren(
+        el("li", "empty", "— Could not load recent activity from GitHub.")
+      );
+      mergedCount.then((total) => {
+        if (total !== null) setStat("merged", String(total), MERGED_PRS_URL);
+      });
     });
-  })
-  .catch((error) => {
-    showUnavailable(error);
-    document.getElementById("upnext-list").replaceChildren(
-      el("li", "empty", "— Could not load the queue from GitHub.")
-    );
+
+  const issueCount = githubIssueCount()
+    .then((issues) => {
+      noteIfStale(issues);
+      setStat("issues", String(issues.total), CLOSED_ISSUES_URL);
+    })
+    .catch(showUnavailable);
+
+  // Settles on its own so the queue never waits for it. The marker is an extra: on failure there is none.
+  const loopPulls = githubList("pulls?state=open&per_page=" + PAGE, pickLoopPull).catch(() => null);
+
+  // The issues endpoint also lists pull requests; those carry a pull_request field.
+  // Oldest first: the loop takes issues in that order, so the top row is the next one built.
+  const queue = githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
+    issue.pull_request ? null : { number: issue.number, title: issue.title, url: issue.html_url, created: issue.created_at, size: issueSize(issue.body), dependsOn: issueDependsOn(issue.body) }
+  )
+    .then((issues) => {
+      noteIfStale(issues);
+      const rows = renderUpNext(issues);
+      document.getElementById("upnext-count").textContent = "(" + countText(issues) + ")";
+      loopPulls.then((pulls) => {
+        if (!pulls) return;
+        noteIfStale(pulls);
+        markInProgress(rows, issues.items, pulls.items);
+      });
+    })
+    .catch((error) => {
+      showUnavailable(error);
+      document.getElementById("upnext-list").replaceChildren(
+        el("li", "empty", "— Could not load the queue from GitHub.")
+      );
+    });
+
+  // Settled means every response is cached by now, so all of it has expired CACHE_MS later.
+  Promise.allSettled([mergedCount, activity, issueCount, loopPulls, queue]).then(() => {
+    loadedAt = Date.now();
   });
+}
+loadGithub();
+
+// A hidden tab fetches nothing; on return, old data is loaded again.
+globalThis.document?.addEventListener?.("visibilitychange", () => {
+  if (document.hidden) return;
+  refreshTimes();
+  if (Date.now() - loadedAt >= CACHE_MS) loadGithub();
+});
 
 // Mark the header link of the section on screen: the one showing the most height. The last
 // section is short, so it also wins once it is fully shown and the first one has scrolled away.
