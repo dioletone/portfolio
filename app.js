@@ -508,12 +508,15 @@ function renderChart(pulls) {
   // Same window as the bars.
   const median = medianMs(pulls.items.filter((pr) => mergesPerDay([pr.merged], now).includes(1)));
   const streak = mergeStreak(pulls.items.map((pr) => pr.merged), now, pulls.full);
+  // Same local-day window as the merges.
+  const unmerged = mergesPerDay(pulls.closed ?? [], now).reduce((a, b) => a + b, 0);
   const summary = el("p", "chart-summary",
     total + (partial ? "+" : "") + (total === 1 && !partial ? " pull request" : " pull requests") +
     " merged in the last " + CHART_DAYS + " days" +
     " · " + (counts[CHART_DAYS - 1] || "none") + " today" +
     (median === null ? "" : " · median " + formatSpan(median) + " to merge") +
-    (streak.days ? " · " + streak.days + (streak.atLeast ? "+ day" : "-day") + " streak" : ""));
+    (streak.days ? " · " + streak.days + (streak.atLeast ? "+ day" : "-day") + " streak" : "") +
+    (unmerged ? " · " + unmerged + " closed unmerged" : ""));
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary, days);
   chart.hidden = false;
@@ -678,10 +681,15 @@ function loadGithub() {
 
   // Sorted by last update, so recently merged pull requests are on the first page.
   const activity = githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
-    pr.merged_at ? { number: pr.number, title: pr.title, url: pr.html_url, created: pr.created_at, merged: pr.merged_at } : null
+    pr.merged_at
+      ? { number: pr.number, title: pr.title, url: pr.html_url, created: pr.created_at, merged: pr.merged_at }
+      : pr.closed_at ? { closed: pr.closed_at } : null
   )
     .then(async (pulls) => {
       noteIfStale(pulls);
+      // Only the chart summary counts unmerged ones; `items` stays merged pull requests for everything else.
+      pulls.closed = pulls.items.filter((pr) => !pr.merged).map((pr) => pr.closed);
+      pulls.items = pulls.items.filter((pr) => pr.merged);
       // ISO timestamps in the same zone compare as strings.
       pulls.items.sort((a, b) => b.merged.localeCompare(a.merged));
       if (pulls.items.length) showLastMerge(pulls.items[0].merged, pulls.items[0].url);
