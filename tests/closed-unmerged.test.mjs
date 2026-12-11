@@ -11,6 +11,11 @@ class Node {
   constructor(tag) {
     Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
+  // As in the DOM: setting drops the children, reading includes their text.
+  set textContent(value) { this.text = String(value); this.children = []; }
+  get textContent() {
+    return this.text + this.children.map((c) => (typeof c === "string" ? c : c.textContent)).join("");
+  }
   setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
@@ -58,6 +63,7 @@ async function run(pulls, storage = new Map()) {
     urls,
     storage,
     summary: summary.textContent,
+    links: summary.children.filter((c) => c.tag === "a").map((a) => [a.href, a.textContent]),
     bars: bars.children.map((bar) => [bar.title, bar.className, bar.style.height]),
     days: days.children.map((li) => li.textContent),
     list: JSON.stringify(getById("activity-list").children),
@@ -116,4 +122,23 @@ test("the full-page plus still follows the raw page length", async () => {
   const { summary, merged: stat } = await run(page);
   assert.match(summary, /^2\+ pull requests merged .* · 48 closed unmerged$/);
   assert.match(stat, /"2\+"/);
+});
+
+test("the unmerged count links to those pull requests, with the same summary text", async () => {
+  const { summary, links } = await run([abandoned("2026-12-09T09:00:00+07:00"), ...MERGED]);
+  const plain = await run(MERGED);
+  assert.equal(summary, plain.summary + " · 1 closed unmerged");
+  assert.deepEqual(links, [[
+    "https://github.com/dioletone/portfolio/pulls?q=is%3Apr+is%3Aclosed+is%3Aunmerged",
+    "1 closed unmerged",
+  ]]);
+});
+
+test("the summary has no link without unmerged pull requests", async () => {
+  const { summary, links } = await run(MERGED);
+  assert.equal(
+    summary,
+    "2 pull requests merged in the last 14 days · 1 today · median 8 d to merge · 1-day streak",
+  );
+  assert.deepEqual(links, []);
 });
