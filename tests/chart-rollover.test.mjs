@@ -66,7 +66,7 @@ test("the chart rolls over to the new day after local midnight without refetchin
   assert.deepEqual(view(env), {
     last: "9 Dec: 3 merged",
     from: "26 Nov",
-    summary: "3 pull requests merged in the last 14 days · 3 today",
+    summary: "3 pull requests merged in the last 14 days · 3 today · 1-day streak",
   });
   assert.deepEqual(env.timers.map((t) => t.ms), [60000]);
   const { fetches } = env;
@@ -76,7 +76,7 @@ test("the chart rolls over to the new day after local midnight without refetchin
   assert.deepEqual(view(env), {
     last: "10 Dec: 0 merged",
     from: "27 Nov",
-    summary: "3 pull requests merged in the last 14 days · none today",
+    summary: "3 pull requests merged in the last 14 days · none today · 1-day streak",
   });
   assert.equal(env.fetches, fetches);
 });

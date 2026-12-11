@@ -432,6 +432,21 @@ function mergesPerDay(merged, now) {
   return counts;
 }
 
+// Consecutive local days with a merge, ending today, or yesterday while today has none yet.
+// `full` means older merges may be unread, so a run reaching an unread day is only a lower bound.
+function mergeStreak(merged, now, full) {
+  const merges = new Set(merged.map((iso) => new Date(iso).toDateString()));
+  const today = new Date(now);
+  const dayStart = (ago) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago);
+  const has = (ago) => merges.has(dayStart(ago).toDateString());
+  const first = has(0) ? 0 : 1;
+  let ago = first;
+  while (has(ago)) ago++;
+  // dayStart(ago - 1) is the end of the day that stopped the count.
+  const atLeast = full && dayStart(ago - 1).getTime() <= Math.min(...merged.map((iso) => Date.parse(iso)));
+  return { days: ago - first, atLeast };
+}
+
 // Median opened-to-merged time in ms; an even count averages the middle two.
 // Entries without a usable pair of timestamps are ignored; null when none is left.
 function medianMs(prs) {
@@ -474,11 +489,13 @@ function renderChart(pulls) {
   const partial = isUnknown(0);
   // Same window as the bars.
   const median = medianMs(pulls.items.filter((pr) => mergesPerDay([pr.merged], now).includes(1)));
+  const streak = mergeStreak(pulls.items.map((pr) => pr.merged), now, pulls.full);
   const summary = el("p", "chart-summary",
     total + (partial ? "+" : "") + (total === 1 && !partial ? " pull request" : " pull requests") +
     " merged in the last " + CHART_DAYS + " days" +
     " · " + (counts[CHART_DAYS - 1] || "none") + " today" +
-    (median === null ? "" : " · median " + formatSpan(median) + " to merge"));
+    (median === null ? "" : " · median " + formatSpan(median) + " to merge") +
+    (streak.days ? " · " + streak.days + (streak.atLeast ? "+ day" : "-day") + " streak" : ""));
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary);
   chart.hidden = false;

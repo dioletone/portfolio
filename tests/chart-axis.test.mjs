@@ -83,11 +83,11 @@ test("summary ends with the number merged today", async () => {
     "2026-12-09T19:00:00Z",
     ...Array(7).fill("2026-12-03T05:00:00Z"),
   ]);
-  assert.equal(children[2].textContent, "9 pull requests merged in the last 14 days · 2 today");
+  assert.equal(children[2].textContent, "9 pull requests merged in the last 14 days · 2 today · 1-day streak");
 });
 
 test("summary says none today when the last bucket is empty", async () => {
   // 9 Dec 23:59 local: yesterday, one minute before local midnight.
   const { children } = await chart("2026-12-09T20:00:00Z", true, ["2026-12-09T16:59:00Z"]);
-  assert.equal(children[2].textContent, "1 pull request merged in the last 14 days · none today");
+  assert.equal(children[2].textContent, "1 pull request merged in the last 14 days · none today · 1-day streak");
 });

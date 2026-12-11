@@ -64,7 +64,7 @@ const unknown = (bars) => bars.filter((bar) => bar.className.includes("chart-bar
 
 test("a full page marks the days before its oldest merge as not loaded", () => {
   const { bars, summary } = render(["2026-12-10T09:00:00+07:00", "2026-12-08T23:59:59+07:00"], true);
-  assert.equal(summary, "2+ pull requests merged in the last 14 days · 1 today");
+  assert.equal(summary, "2+ pull requests merged in the last 14 days · 1 today · 1-day streak");
   assert.equal(unknown(bars).length, 11); // 27 Nov to 7 Dec
   assert.equal(bars[0].title, "27 Nov: not loaded");
   assert.equal(bars[10].title, "7 Dec: not loaded");
@@ -75,7 +75,7 @@ test("a full page marks the days before its oldest merge as not loaded", () => {
 
 test("a lower bound of one is still plural", () => {
   const { summary } = render(["2026-12-10T09:00:00+07:00"], true);
-  assert.equal(summary, "1+ pull requests merged in the last 14 days · 1 today");
+  assert.equal(summary, "1+ pull requests merged in the last 14 days · 1 today · 1+ day streak");
 });
 
 test("a full page with no merges at all loads no day", () => {
