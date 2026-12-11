@@ -476,9 +476,13 @@ function renderChart(pulls) {
   const oldest = pulls.full ? Math.min(...pulls.items.map((pr) => Date.parse(pr.merged))) : -Infinity;
   const isUnknown = (i) =>
     new Date(today.getFullYear(), today.getMonth(), today.getDate() - (CHART_DAYS - 2) + i).getTime() <= oldest;
+  // The bars are aria-hidden, so screen readers get the same per-day values as a list.
+  const days = el("ol", "visually-hidden");
   for (const [i, n] of counts.entries()) {
     const bar = el("span", "chart-bar");
-    bar.title = dayLabel(i) + (isUnknown(i) ? ": not loaded" : ": " + n + " merged");
+    const value = isUnknown(i) ? ": not loaded" : ": " + n + " merged";
+    bar.title = dayLabel(i) + value;
+    days.append(el("li", null, (i === CHART_DAYS - 1 ? "Today" : dayLabel(i)) + value));
     bar.style.height = Math.round((n / peak) * 100) + "%";
     if (isUnknown(i)) bar.className += " chart-bar-unknown";
     else if (n === 0) bar.className += " chart-bar-zero";
@@ -497,7 +501,7 @@ function renderChart(pulls) {
     (median === null ? "" : " · median " + formatSpan(median) + " to merge") +
     (streak.days ? " · " + streak.days + (streak.atLeast ? "+ day" : "-day") + " streak" : ""));
   const chart = document.getElementById("activity-chart");
-  chart.replaceChildren(bars, axis, summary);
+  chart.replaceChildren(bars, axis, summary, days);
   chart.hidden = false;
   chartPulls = pulls;
   chartDay = today.toDateString();
