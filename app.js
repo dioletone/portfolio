@@ -388,7 +388,18 @@ function showUnavailable(error) {
   note.textContent = latestReset
     ? "GitHub rate limit reached; try again after " + localTime(latestReset) + "."
     : "Some GitHub data is unavailable (error or rate limit). Try again later.";
+  // A known reset time is covered by the scheduled retry. Writing textContent above drops any earlier button.
+  if (!latestReset) note.append(retryButton());
   note.hidden = false;
+}
+
+function retryButton() {
+  const button = el("button", "tag retry", "Try again");
+  button.type = "button";
+  button.onclick = () => {
+    if (loadedAt !== Infinity) loadGithub();
+  };
+  return button;
 }
 
 // HH:MM in the visitor's local time zone.
