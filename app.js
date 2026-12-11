@@ -251,6 +251,13 @@ function githubMergedCount() {
   return githubSearchCount(SEARCH_MERGED_PRS);
 }
 
+// Exact number of open issues, the same way.
+const SEARCH_OPEN_ISSUES =
+  "search/issues?q=" + encodeURIComponent("repo:dioletone/portfolio is:issue is:open") + "&per_page=1";
+function githubOpenCount() {
+  return githubSearchCount(SEARCH_OPEN_ISSUES);
+}
+
 function githubSearchCount(query) {
   return cachedGithub(query, API.slice(0, API.indexOf("/repos/") + 1) + query, (raw) => {
     if (!Number.isInteger(raw.total_count)) throw new Error("unexpected response");
@@ -664,6 +671,22 @@ function loadGithub() {
   // Settles on its own so the queue never waits for it. The marker is an extra: on failure there is none.
   const loopPulls = githubList("pulls?state=open&per_page=" + PAGE, pickLoopPull).catch(() => null);
 
+  // Resolves to the exact open count, or null when the search failed with nothing cached
+  // (the heading then falls back to the count from the issues list).
+  const openCount = githubOpenCount().then(
+    (open) => {
+      noteIfStale(open);
+      return open.total;
+    },
+    (error) => {
+      showUnavailable(error);
+      return null;
+    }
+  );
+  const showQueueSize = (text) => {
+    document.getElementById("upnext-count").textContent = "(" + text + ")";
+  };
+
   // The issues endpoint also lists pull requests; those carry a pull_request field.
   // Oldest first: the loop takes issues in that order, so the top row is the next one built.
   const queue = githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (issue) =>
@@ -672,18 +695,21 @@ function loadGithub() {
     .then((issues) => {
       noteIfStale(issues);
       const rows = renderUpNext(issues);
-      document.getElementById("upnext-count").textContent = "(" + countText(issues) + ")";
       loopPulls.then((pulls) => {
         if (!pulls) return;
         noteIfStale(pulls);
         markInProgress(rows, issues.items, pulls.items);
       });
+      return openCount.then((total) => showQueueSize(total ?? countText(issues)));
     })
     .catch((error) => {
       showUnavailable(error);
       document.getElementById("upnext-list").replaceChildren(
         el("li", "empty", "— Could not load the queue from GitHub.")
       );
+      return openCount.then((total) => {
+        if (total !== null) showQueueSize(total);
+      });
     });
 
   // Settled means every response is cached by now, so all of it has expired CACHE_MS later.

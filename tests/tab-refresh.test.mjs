@@ -79,22 +79,22 @@ async function run({ fail = false } = {}) {
 test("returning to the tab past CACHE_MS loads all GitHub data once more", async () => {
   const env = await run();
   const first = [...env.urls];
-  assert.equal(first.length, 5);
+  assert.equal(first.length, 6);
   assert.equal(env.listeners.length, 1);
 
   await env.show(9);
-  assert.equal(env.urls.length, 5);
+  assert.equal(env.urls.length, 6);
   await env.show(11, true);
-  assert.equal(env.urls.length, 5);
+  assert.equal(env.urls.length, 6);
   await env.show(11);
-  assert.equal(env.urls.length, 10);
-  assert.deepEqual(env.urls.slice(5).sort(), first.sort());
+  assert.equal(env.urls.length, 12);
+  assert.deepEqual(env.urls.slice(6).sort(), first.sort());
   // The new counts are rendered.
   const merged = env.byId.get("stat-merged").children[0].textContent;
   assert.ok(Number(merged) > 5, merged);
   // The age now counts from the reload.
   await env.show(20);
-  assert.equal(env.urls.length, 10);
+  assert.equal(env.urls.length, 12);
 });
 
 test("a second return while a reload is running starts no other", async () => {
@@ -103,7 +103,7 @@ test("a second return while a reload is running starts no other", async () => {
   env.listeners[0]();
   env.listeners[0]();
   await settle();
-  assert.equal(env.urls.length, 10);
+  assert.equal(env.urls.length, 12);
 });
 
 test("a successful reload hides the note left by a failed load", async () => {
