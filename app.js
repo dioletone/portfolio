@@ -380,11 +380,16 @@ function showLastMerge(merged, url) {
   keepCurrent(time);
 }
 
-// Recompute relative texts (time elements and the cached-data note); no refetch, tooltips untouched.
+// Recompute relative texts (time elements and the cached-data note) and roll the chart over on a
+// new local day; no refetch, tooltips of existing times untouched.
 // One timer serves them all.
 const liveTimes = [];
 let liveTimer = null;
+// What the chart was last rendered from, and on which local day.
+let chartPulls = null;
+let chartDay = "";
 function refreshTimes() {
+  if (chartPulls && new Date(Date.now()).toDateString() !== chartDay) renderChart(chartPulls);
   for (const time of liveTimes) time.textContent = relativeTime(time.dateTime);
   if (unavailable || oldestStale === Infinity) return;
   // The note is a live region: write only a changed age, so it is not re-announced.
@@ -475,6 +480,8 @@ function renderChart(pulls) {
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary);
   chart.hidden = false;
+  chartPulls = pulls;
+  chartDay = today.toDateString();
 }
 
 function renderActivity(pulls) {
