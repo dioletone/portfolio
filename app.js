@@ -302,6 +302,8 @@ function countText(list) {
 
 function relativeTime(iso) {
   const seconds = (Date.parse(iso) - Date.now()) / 1000;
+  // A visitor clock running slow puts fresh timestamps slightly ahead of it.
+  if (seconds > 0 && seconds <= 300) return "just now";
   const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   const units = [
     ["year", 31536000],

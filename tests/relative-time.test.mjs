@@ -30,3 +30,20 @@ test("relativeTime uses the largest unit that fits", () => {
     assert.equal(ago(seconds), expected, seconds + "s ago");
   }
 });
+
+test("relativeTime reads up to 5 minutes of future clock skew as just now", () => {
+  for (const seconds of [1, 59, 60, 120, 180, 299, 300]) {
+    assert.equal(ago(-seconds), "just now", seconds + "s ahead");
+  }
+});
+
+test("relativeTime keeps the Intl output beyond 5 minutes in the future", () => {
+  for (const [seconds, expected] of [
+    [301, "in 5 minutes"],
+    [6 * 60, "in 6 minutes"],
+    [3600, "in 1 hour"],
+    [2 * DAY, "in 2 days"],
+  ]) {
+    assert.equal(ago(-seconds), expected, seconds + "s ahead");
+  }
+});
