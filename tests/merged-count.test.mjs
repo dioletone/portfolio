@@ -14,6 +14,7 @@ class Node {
     Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
   setAttribute() {}
+  addEventListener() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
 }
