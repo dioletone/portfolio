@@ -615,10 +615,28 @@ function renderUpNext(issues) {
 
 // When the last load settled; Infinity while one is running, so loads never overlap.
 let loadedAt = Infinity;
+// The one pending reload for after a rate-limit reset, or null.
+let retryTimer = null;
+
+// A reset that already looks past (a fast visitor clock) waits a minute, so retries can't spin.
+// The hour cap is GitHub's longest window; it also keeps a slow clock from overflowing setTimeout.
+function scheduleRetry() {
+  const wait = latestReset - Date.now();
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    // A hidden tab fetches nothing; the visibilitychange handler takes over on return.
+    if (!document.hidden) loadGithub();
+  }, wait > 0 ? Math.min(wait + 1000, 60 * 60 * 1000) : 60 * 1000);
+}
 
 // Loads and renders everything that comes from GitHub, on page load and again on return to the tab.
 function loadGithub() {
   loadedAt = Infinity;
+  // This load replaces a pending retry.
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
   // The note is shown only after a failure or a stale fallback; otherwise it is already hidden.
   if (unavailable || oldestStale !== Infinity) document.getElementById("stats-note").hidden = true;
   unavailable = false;
@@ -715,6 +733,7 @@ function loadGithub() {
   // Settled means every response is cached by now, so all of it has expired CACHE_MS later.
   Promise.allSettled([mergedCount, activity, issueCount, loopPulls, queue]).then(() => {
     loadedAt = Date.now();
+    if (latestReset > 0 && typeof setTimeout === "function") scheduleRetry();
   });
 }
 loadGithub();
