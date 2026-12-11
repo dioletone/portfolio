@@ -248,9 +248,12 @@ function loadProjects() {
     .then(render)
     .catch(() => {
       projectsBusy = false;
-      document.getElementById("projects").replaceChildren(
-        el("li", "empty", "Could not load the project list.")
-      );
+      const retry = retryButton(() => {
+        if (!projectsBusy) loadProjects();
+      });
+      const row = el("li", "empty", "Could not load the project list.");
+      row.append(retry);
+      document.getElementById("projects").replaceChildren(row);
     });
 }
 loadProjects();
@@ -389,16 +392,18 @@ function showUnavailable(error) {
     ? "GitHub rate limit reached; try again after " + localTime(latestReset) + "."
     : "Some GitHub data is unavailable (error or rate limit). Try again later.";
   // A known reset time is covered by the scheduled retry. Writing textContent above drops any earlier button.
-  if (!latestReset) note.append(retryButton());
+  if (!latestReset) {
+    note.append(retryButton(() => {
+      if (loadedAt !== Infinity) loadGithub();
+    }));
+  }
   note.hidden = false;
 }
 
-function retryButton() {
+function retryButton(onclick) {
   const button = el("button", "tag retry", "Try again");
   button.type = "button";
-  button.onclick = () => {
-    if (loadedAt !== Infinity) loadGithub();
-  };
+  button.onclick = onclick;
   return button;
 }
 
