@@ -745,6 +745,11 @@ globalThis.document?.addEventListener?.("visibilitychange", () => {
   if (Date.now() - loadedAt >= CACHE_MS) loadGithub();
 });
 
+// A load that left data unavailable (an offline visit) is tried again once the network returns.
+globalThis.addEventListener?.("online", () => {
+  if (unavailable && loadedAt !== Infinity) loadGithub();
+});
+
 // Mark the header link of the section on screen: the one showing the most height. The last
 // section is short, so it also wins once it is fully shown and the first one has scrolled away.
 function trackCurrentSection() {
