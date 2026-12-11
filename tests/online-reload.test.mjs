@@ -49,7 +49,8 @@ function start({ fail = false, hang = null } = {}) {
 test("coming online after a failed load fetches everything once and clears the note", async () => {
   const env = start({ fail: true });
   await settle();
-  assert.equal(env.online.length, 1);
+  // One listener for the GitHub data, one for the project list.
+  assert.equal(env.online.length, 2);
   assert.equal(env.note.hidden, false);
   const first = [...env.urls];
   assert.equal(first.length, 6);

@@ -209,17 +209,25 @@ function render(projects) {
   setStat("projects", String(projects.length));
 }
 
-fetch("projects.json")
-  .then((r) => {
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
-  })
-  .then(render)
-  .catch(() => {
-    document.getElementById("projects").replaceChildren(
-      el("li", "empty", "Could not load the project list.")
-    );
-  });
+// True while projects.json is being fetched, and for good once it has rendered.
+let projectsBusy = false;
+
+function loadProjects() {
+  projectsBusy = true;
+  fetch("projects.json")
+    .then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(render)
+    .catch(() => {
+      projectsBusy = false;
+      document.getElementById("projects").replaceChildren(
+        el("li", "empty", "Could not load the project list.")
+      );
+    });
+}
+loadProjects();
 
 // Recent activity comes from the public, unauthenticated GitHub API (60 requests an hour per IP).
 const API = "https://api.github.com/repos/dioletone/portfolio/";
@@ -760,6 +768,11 @@ globalThis.document?.addEventListener?.("visibilitychange", () => {
 // A load that left data unavailable (an offline visit) is tried again once the network returns.
 globalThis.addEventListener?.("online", () => {
   if (unavailable && loadedAt !== Infinity) loadGithub();
+});
+
+// A failed project list load is likewise tried again once the network returns.
+globalThis.addEventListener?.("online", () => {
+  if (!projectsBusy) loadProjects();
 });
 
 // Mark the header link of the section on screen: the one showing the most height. The last
