@@ -21,7 +21,7 @@ class Node {
   }
 }
 
-// Runs app.js. `env.mode` decides what projects.json does: "fail", "ok" or "hang". GitHub never answers.
+// Runs app.js. `env.mode` decides what projects.json does: "fail", "500", "ok" or "hang". GitHub never answers.
 function start(mode, href = "https://example.test/portfolio/") {
   const env = { mode, fetches: 0, online: [] };
   const byId = new Map();
@@ -38,6 +38,7 @@ function start(mode, href = "https://example.test/portfolio/") {
       env.fetches++;
       if (env.mode === "hang") return new Promise(() => {});
       if (env.mode === "fail") throw new TypeError("Failed to fetch");
+      if (env.mode === "500") return { ok: false, status: 500 };
       return { ok: true, json: async () => projects };
     },
     AbortSignal,
@@ -120,4 +121,23 @@ test("coming online while a load or retry is in flight starts no other request",
   await env.fire();
   await env.fire();
   assert.equal(env.fetches, 2);
+});
+
+test("a failed load offers a Try again button that loads the list once", async () => {
+  const env = start("500");
+  await settle();
+  const [row] = env.rows();
+  assert.equal(row.textContent, "Could not load the project list.");
+  const [button] = row.children;
+  assert.equal(button.type, "button");
+  assert.equal(button.textContent, "Try again");
+
+  env.mode = "ok";
+  button.onclick();
+  button.onclick(); // the load is still running
+  await settle();
+  assert.equal(env.fetches, 2);
+  assert.equal(env.cards().length, projects.length);
+  assert.equal(env.get("tag-filter").hidden, false);
+  assert.equal(env.get("project-count").textContent, "(" + projects.length + ")");
 });
