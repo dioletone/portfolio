@@ -117,6 +117,7 @@ function setStat(key, text, href) {
 
 const REPO_URL = "https://github.com/dioletone/portfolio/";
 const MERGED_PRS_URL = REPO_URL + "pulls?q=is%3Apr+is%3Amerged";
+const UNMERGED_PRS_URL = REPO_URL + "pulls?q=is%3Apr+is%3Aclosed+is%3Aunmerged";
 const CLOSED_ISSUES_URL = REPO_URL + "issues?q=is%3Aissue+is%3Aclosed+reason%3Acompleted";
 
 // The card's element id, so a #fragment can link to one project.
@@ -557,8 +558,12 @@ function renderChart(pulls) {
     " merged in the last " + CHART_DAYS + " days" +
     " · " + (counts[CHART_DAYS - 1] || "none") + " today" +
     (median === null ? "" : " · median " + formatSpan(median) + " to merge") +
-    (streak.days ? " · " + streak.days + (streak.atLeast ? "+ day" : "-day") + " streak" : "") +
-    (unmerged ? " · " + unmerged + " closed unmerged" : ""));
+    (streak.days ? " · " + streak.days + (streak.atLeast ? "+ day" : "-day") + " streak" : ""));
+  if (unmerged) {
+    const link = el("a", null, unmerged + " closed unmerged");
+    link.href = UNMERGED_PRS_URL;
+    summary.append(" · ", link);
+  }
   const chart = document.getElementById("activity-chart");
   chart.replaceChildren(bars, axis, summary, days);
   chart.hidden = false;
