@@ -272,7 +272,11 @@ async function cachedGithub(query, url, build) {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) throw new Error("HTTP " + response.status);
+    if (!response.ok) {
+      const error = new Error("HTTP " + response.status);
+      error.resetAt = rateLimitReset(response);
+      throw error;
+    }
     data = build(await response.json());
   } catch (error) {
     if (hit && hit.data && typeof hit.at === "number") return { ...hit.data, stale: true, at: hit.at };
@@ -282,6 +286,13 @@ async function cachedGithub(query, url, build) {
     sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
   } catch {}
   return data;
+}
+
+// When a rate-limited response says the limit resets (ms timestamp), or null for any other failure.
+function rateLimitReset({ status, headers }) {
+  if ((status !== 403 && status !== 429) || headers?.get("x-ratelimit-remaining") !== "0") return null;
+  const seconds = Number(headers.get("x-ratelimit-reset"));
+  return Number.isInteger(seconds) && seconds > 0 ? seconds * 1000 : null;
 }
 
 // "+" marks a lower bound: only the first page is read.
@@ -324,12 +335,23 @@ function formatSpan(ms) {
 
 let unavailable = false;
 let oldestStale = Infinity;
+let latestReset = 0;
 
-function showUnavailable() {
+// With several rate-limited requests the latest reset is named: only then is everything available again.
+function showUnavailable(error) {
   unavailable = true;
+  latestReset = Math.max(latestReset, error?.resetAt ?? 0);
   const note = document.getElementById("stats-note");
-  note.textContent = "Some GitHub data is unavailable (error or rate limit). Try again later.";
+  note.textContent = latestReset
+    ? "GitHub rate limit reached; try again after " + localTime(latestReset) + "."
+    : "Some GitHub data is unavailable (error or rate limit). Try again later.";
   note.hidden = false;
+}
+
+// HH:MM in the visitor's local time zone.
+function localTime(ms) {
+  const d = new Date(ms);
+  return [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
 function staleNote(at) {
@@ -490,8 +512,8 @@ const mergedCount = githubMergedCount().then(
     noteIfStale(merged);
     return merged.total;
   },
-  () => {
-    showUnavailable();
+  (error) => {
+    showUnavailable(error);
     return null;
   }
 );
@@ -509,8 +531,8 @@ githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (p
     const total = await mergedCount;
     setStat("merged", total === null ? countText(pulls) : String(total), MERGED_PRS_URL);
   })
-  .catch(() => {
-    showUnavailable();
+  .catch((error) => {
+    showUnavailable(error);
     document.getElementById("activity-list").replaceChildren(
       el("li", "empty", "— Could not load recent activity from GitHub.")
     );
@@ -616,8 +638,8 @@ githubList("issues?state=open&sort=created&direction=asc&per_page=" + PAGE, (iss
       markInProgress(rows, issues.items, pulls.items);
     });
   })
-  .catch(() => {
-    showUnavailable();
+  .catch((error) => {
+    showUnavailable(error);
     document.getElementById("upnext-list").replaceChildren(
       el("li", "empty", "— Could not load the queue from GitHub.")
     );
