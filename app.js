@@ -524,13 +524,31 @@ function renderChart(pulls) {
   chartDay = today.toDateString();
 }
 
+// Merged rows listed before the "Show more" button.
+const ACTIVITY_ROWS = 8;
+
+// The last row of a collapsed list: its button swaps the list for all `rows` and moves focus to the
+// first one that was not there before. The next load renders collapsed again.
+function showMoreRow(list, rows) {
+  const button = el("button", "tag", "Show more (" + (rows.length - ACTIVITY_ROWS) + " more loaded)");
+  button.type = "button";
+  button.addEventListener("click", () => {
+    list.replaceChildren(...rows);
+    rows[ACTIVITY_ROWS].link.focus();
+  });
+  const li = el("li", "more");
+  li.append(button);
+  return li;
+}
+
 function renderActivity(pulls) {
   renderChart(pulls);
-  const rows = pulls.items.slice(0, 8).map((pr) => {
+  const rows = pulls.items.map((pr) => {
     const li = el("li");
     const date = el("time", null, formatLocalDate(pr.merged));
     date.dateTime = pr.merged;
     const link = el("a");
+    li.link = link;
     // Entries cached before the number was kept have no number; they render without one.
     if (Number.isInteger(pr.number)) link.append(el("span", "pr-number", "#" + pr.number), " ");
     link.append(pr.title);
@@ -547,9 +565,9 @@ function renderActivity(pulls) {
     }
     return li;
   });
-  document.getElementById("activity-list").replaceChildren(
-    ...(rows.length ? rows : [el("li", "empty", "No merged pull requests yet.")])
-  );
+  const list = document.getElementById("activity-list");
+  const shown = rows.length > ACTIVITY_ROWS ? [...rows.slice(0, ACTIVITY_ROWS), showMoreRow(list, rows)] : rows;
+  list.replaceChildren(...(rows.length ? shown : [el("li", "empty", "No merged pull requests yet.")]));
 }
 
 // The issue number a loop branch is named after, or null for any other branch.

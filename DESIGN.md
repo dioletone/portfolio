@@ -31,7 +31,8 @@ activity *is* the visual material.
 - Card: hairline border, generated thumbnail on top (see below), then name (serif, 1.6rem), summary,
   mono meta row (status dot · started · tags), and "Visit →" / "Source →" links.
 - How it works: 3 numbered columns (Plan · Build · Ship) separated by vertical hairlines.
-- Activity: "02 — RECENT ACTIVITY" list of the last 8 merged PRs from the GitHub API: mono date, title, PR link.
+- Activity: "02 — RECENT ACTIVITY" list of the last 8 merged PRs from the GitHub API: mono date, title, PR link;
+  a "Show more" button lists the rest of the loaded ones.
 - Footer: mono, one line: "Built by Claude Code on my harness" + links.
 
 ## Thumbnails (no stock images)
