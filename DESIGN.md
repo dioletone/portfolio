@@ -26,7 +26,8 @@ activity *is* the visual material.
 - Header: small mono wordmark left ("DAILY BUILD LOOP"), mono nav right (Projects · How it works · GitHub).
 - Hero: display title, thesis line, then a **stats strip**: 4 cells separated by hairlines —
   PRs merged · Issues closed · Projects · Last merge (relative). Data from the public GitHub API
-  (cached 10 minutes in sessionStorage; "—" and a muted note on failure).
+  (cached 10 minutes in sessionStorage; "—" and a muted note on failure,
+  with a "Try again" button unless a rate-limit reset time is known).
 - Projects: section label in mono ("01 — PROJECTS"), 2-column card grid (1 column < 720px).
 - Card: hairline border, generated thumbnail on top (see below), then name (serif, 1.6rem), summary,
   mono meta row (status dot · started · tags), and "Visit →" / "Source →" links.

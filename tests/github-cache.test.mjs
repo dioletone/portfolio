@@ -12,7 +12,7 @@ const KEY = "gh:" + QUERY;
 // Runs app.js with a fetch that never settles (so its top-level requests stay pending),
 // then swaps in `fetch` for the calls a test makes itself.
 function load({ fetch, storage = new Map(), blocked = false } = {}) {
-  const note = { textContent: "", hidden: true };
+  const note = { textContent: "", hidden: true, append() {} };
   const sessionStorage = {
     getItem: (k) => {
       if (blocked) throw new Error("SecurityError");
@@ -27,7 +27,7 @@ function load({ fetch, storage = new Map(), blocked = false } = {}) {
     fetch: () => new Promise(() => {}),
     AbortSignal,
     sessionStorage,
-    document: { getElementById: (id) => (id === "stats-note" ? note : null) },
+    document: { createElement: () => ({}), getElementById: (id) => (id === "stats-note" ? note : null) },
   });
   vm.runInContext("Date.now = () => " + NOW, context);
   vm.runInContext(source, context);

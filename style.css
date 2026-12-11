@@ -66,6 +66,7 @@ h1 {
 .stats dt { color: var(--muted); }
 .stats dd { margin: .25rem 0 0; font: 400 2rem/1.15 var(--serif); }
 .note { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
+.note .retry { margin-left: .75rem; border: var(--rule); }
 
 section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .label { margin: 0 0 1.5rem; font-weight: 500; color: var(--muted); }
