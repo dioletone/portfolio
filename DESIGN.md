@@ -31,6 +31,7 @@ activity *is* the visual material.
 - Projects: section label in mono ("01 — PROJECTS"), 2-column card grid (1 column < 720px).
 - Card: hairline border, generated thumbnail on top (see below), then name (serif, 1.6rem), summary,
   mono meta row (status dot · started · tags), and "Visit →" / "Source →" links.
+  The card named by the URL fragment has a 2px signal outline.
 - How it works: 3 numbered columns (Plan · Build · Ship) separated by vertical hairlines.
 - Activity: "02 — RECENT ACTIVITY" list of the last 8 merged PRs from the GitHub API: mono date, title, PR link;
   a "Show more" button lists the rest of the loaded ones.

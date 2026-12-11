@@ -26,13 +26,19 @@ class Node {
 // Runs app.js on a fake page; fetch never settles, so the test calls render() itself.
 function page(href = "https://example.test/", list = projects) {
   const scrolled = [];
+  const replaced = [];
   const node = (tag) => new Node(tag, scrolled);
   const byId = new Map(
     ["projects", "tag-filter", "project-count", "stat-projects", "filter-status"].map((id) => [id, node("div")])
   );
   const all = () => [...byId.values()].flatMap((n) => [...n.walk()]);
   const url = () => new URL(location.href);
-  const location = { href, get search() { return url().search; }, get hash() { return url().hash; } };
+  const location = {
+    href,
+    get search() { return url().search; },
+    get hash() { return url().hash; },
+    replace: (next) => replaced.push(String(next)),
+  };
   const context = vm.createContext({
     fetch: () => new Promise(() => {}),
     AbortSignal,
@@ -56,6 +62,7 @@ function page(href = "https://example.test/", list = projects) {
     context,
     location,
     scrolled,
+    replaced,
     cards,
     shown: () => cards.filter((c) => !c.hidden).map((c) => c.id),
     pressed: () =>
@@ -134,5 +141,15 @@ test("a fragment naming no card scrolls and changes nothing", () => {
     assert.deepEqual(p.scrolled, [], hash);
     assert.deepEqual(p.pressed(), ["html"], hash);
     assert.equal(p.location.href, "https://example.test/?tag=html" + hash);
+  }
+});
+
+// Browsers do not match :target on an element added after load until the fragment is navigated to again.
+test("a fragment naming a card is navigated to again, so the card matches :target", () => {
+  const url = "https://example.test/#" + HARNESS;
+  assert.deepEqual(page(url).replaced, [url]);
+  assert.deepEqual(page("https://example.test/?tag=html#" + HARNESS).replaced, [url]);
+  for (const hash of ["", "#activity", "#project-nope"]) {
+    assert.deepEqual(page("https://example.test/" + hash).replaced, [], hash);
   }
 });

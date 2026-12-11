@@ -233,6 +233,8 @@ function render(projects) {
   applyTag(linked && !hasTag(linked.project, tag) ? null : tag, false);
   setStat("projects", String(projects.length));
   // The list renders after load, so the browser's own jump to the fragment has already missed.
+  // Navigating to it again (no reload, no history entry) is what makes the card match :target.
+  if (linked) location.replace(location.href);
   linked?.li.scrollIntoView();
 }
 
