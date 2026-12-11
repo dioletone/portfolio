@@ -583,14 +583,38 @@ function issueValue(body) {
   return /^Value:(.*)$/m.exec(body ?? "")?.[1].trim() || null;
 }
 
+// The "#N title" link to an issue.
+function issueLink(issue) {
+  const link = el("a");
+  link.append(el("span", "pr-number", "#" + issue.number), " ", issue.title);
+  link.href = issue.url;
+  return link;
+}
+
+// The "In progress" link to the pull request that is building an issue.
+function inProgressLink(pull) {
+  const link = el("a", "in-progress status status-building", "In progress");
+  link.href = pull.url;
+  return link;
+}
+
+// The line above the queue for an issue being built below the listed rows. `unlisted` holds the open
+// issues that have no row; with none of them in `pulls`, the line is empty and hidden.
+function showBuildingNow(unlisted, pulls) {
+  const line = document.getElementById("upnext-now");
+  const issue = unlisted.find((other) => pulls.some((p) => p.issue === other.number));
+  line.hidden = !issue;
+  line.replaceChildren(
+    ...(issue ? ["Building now: ", issueLink(issue), " · ", inProgressLink(pulls.find((p) => p.issue === issue.number))] : [])
+  );
+}
+
 // `rows` are the rendered rows, in the order of `issues`.
 function markInProgress(rows, issues, pulls) {
   for (const [i, row] of rows.entries()) {
     const pull = pulls.find((p) => p.issue === issues[i].number);
     if (!pull) continue;
-    const link = el("a", "in-progress status status-building", "In progress");
-    link.href = pull.url;
-    row.append(" · ", link);
+    row.append(" · ", inProgressLink(pull));
     // Appending it again moves the Value line back below the marker.
     if (row.valueLine) row.append(row.valueLine);
   }
@@ -599,10 +623,7 @@ function markInProgress(rows, issues, pulls) {
 function renderUpNext(issues) {
   const rows = issues.items.slice(0, 5).map((issue) => {
     const li = el("li");
-    const link = el("a");
-    link.append(el("span", "pr-number", "#" + issue.number), " ", issue.title);
-    link.href = issue.url;
-    li.append(link);
+    li.append(issueLink(issue));
     if (issue.created) {
       const time = el("time", null, relativeTime(issue.created));
       time.dateTime = issue.created;
@@ -742,6 +763,8 @@ function loadGithub() {
       noteIfStale(issues);
       const rows = renderUpNext(issues);
       loopPulls.then((pulls) => {
+        // Also run without pulls, so a reload that cannot load them drops the earlier line.
+        showBuildingNow(issues.items.slice(rows.length), pulls?.items ?? []);
         if (!pulls) return;
         noteIfStale(pulls);
         markInProgress(rows, issues.items, pulls.items);
@@ -750,6 +773,7 @@ function loadGithub() {
     })
     .catch((error) => {
       showUnavailable(error);
+      showBuildingNow([], []);
       document.getElementById("upnext-list").replaceChildren(
         el("li", "empty", "— Could not load the queue from GitHub.")
       );

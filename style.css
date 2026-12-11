@@ -128,7 +128,9 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .upnext .empty { color: var(--muted); }
 .upnext .value { display: block; color: var(--muted); }
 .upnext .size { padding: 0 .35rem; border: var(--rule); font: .78rem var(--mono); }
-.upnext .in-progress { display: inline-block; min-height: 24px; font: .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.upnext-now { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.upnext-now .pr-number { font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
+.upnext .in-progress, .upnext-now .in-progress { display: inline-block; min-height: 24px; font: .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .upnext .waits-on { display: inline-block; min-width: 24px; min-height: 24px; }
 .all-merged { margin: 1rem 0 0; }
 

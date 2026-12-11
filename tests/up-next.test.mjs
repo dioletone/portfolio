@@ -363,3 +363,60 @@ test("issueValue reads the trimmed rest of a Value line, and nothing otherwise",
     assert.equal(context.issueValue(noise()), null);
   }
 });
+
+const text = (node) => (typeof node === "string" ? node : node.textContent + node.children.map(text).join(""));
+
+test("an in-progress issue below the five rows gets a Building now line linking the issue and the pull request", async () => {
+  const raw = queue(7).map((issue) => ({ ...issue, title: "title " + issue.number, html_url: "u" + issue.number }));
+  const getById = await run(raw, { pulls: [pull("loop/issue-7", "pr7")] });
+  const line = getById("upnext-now");
+  assert.equal(line.hidden, false);
+  assert.equal(text(line), "Building now: #7 title 7 · In progress");
+  const [, issue, , link] = line.children;
+  assert.equal(issue.href, "u7");
+  assert.equal(link.href, "pr7");
+  assert.equal(link.className, "in-progress status status-building");
+  const rows = getById("upnext-list").children;
+  assert.deepEqual(rows.map((row) => row.children[0].href), ["u1", "u2", "u3", "u4", "u5"]);
+  assert.equal(rows.some(marker), false);
+  assert.equal(getById("upnext-count").textContent, "(7)");
+});
+
+test("the Building now line stays hidden for a listed, closed or unmatched issue and for failed requests", async () => {
+  const cases = [
+    { pulls: [pull("loop/issue-5", "pr")] },
+    { pulls: [pull("loop/issue-99", "pr")] },
+    { pulls: [pull("loop/issue-7", "pr", "someone/portfolio")] },
+    { pulls: [] },
+    { pulls: new Error("x") },
+    { issues: new Error("x"), pulls: [pull("loop/issue-7", "pr")] },
+  ];
+  for (const { issues = queue(7), pulls } of cases) {
+    const line = (await run(issues, { pulls }))("upnext-now");
+    assert.equal(line.hidden, true);
+    assert.deepEqual(line.children, []);
+  }
+});
+
+test("a listed in-progress issue does not hide the line for one below the rows", async () => {
+  const getById = await run(queue(7), { pulls: [pull("loop/issue-1", "pr1"), pull("loop/issue-6", "pr6")] });
+  assert.equal(getById("upnext-now").children.at(-1).href, "pr6");
+  assert.equal(marker(getById("upnext-list").children[0]).href, "pr1");
+});
+
+test("a reload that no longer finds a loop pull request removes the Building now line", async () => {
+  const env = { now: Date.parse("2026-12-09T12:00:00Z"), pulls: [pull("loop/issue-7", "pr7")] };
+  const getById = await run(queue(7), env);
+  assert.equal(getById("upnext-now").hidden, false);
+  env.pulls = [];
+  env.now += 3600 * 1000;
+  env.visibilitychange();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(getById("upnext-now").hidden, true);
+  assert.deepEqual(getById("upnext-now").children, []);
+});
+
+test("the page ships the Building now line hidden, above the list", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<p id="upnext-now" class="upnext-now" hidden><\/p>\s*<ol id="upnext-list"/);
+});
