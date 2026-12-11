@@ -119,6 +119,22 @@ const REPO_URL = "https://github.com/dioletone/portfolio/";
 const MERGED_PRS_URL = REPO_URL + "pulls?q=is%3Apr+is%3Amerged";
 const CLOSED_ISSUES_URL = REPO_URL + "issues?q=is%3Aissue+is%3Aclosed+reason%3Acompleted";
 
+// The card's element id, so a #fragment can link to one project.
+function projectId(name) {
+  return "project-" + name.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+}
+
+// The card named by the URL fragment, if any. A malformed escape names no card.
+function linkedCard() {
+  let id;
+  try {
+    id = decodeURIComponent((location.hash || "").slice(1));
+  } catch {
+    return undefined;
+  }
+  return cards.find((card) => card.li.id === id);
+}
+
 let activeTag = null;
 // One { project, li } per card, so filtering can hide cards without rebuilding (and losing focus).
 let cards = [];
@@ -170,7 +186,12 @@ function render(projects) {
   for (const p of [...projects].sort(byStartedDesc)) {
     const li = el("li", "project");
     const body = el("div", "project-body");
-    body.append(el("h3", null, p.name), el("p", "summary", p.summary));
+    li.id = projectId(p.name);
+    const anchor = el("a", null, p.name);
+    anchor.href = "#" + li.id;
+    const heading = el("h3");
+    heading.append(anchor);
+    body.append(heading, el("p", "summary", p.summary));
     const meta = el("div", "meta");
     meta.append(el("span", "status status-" + p.status, p.status));
     if (p.started) {
@@ -205,8 +226,13 @@ function render(projects) {
   filter.replaceChildren(tagButton("All", null, projects.length),
     ...tags.map((t) => tagButton(t, t, projects.filter((p) => hasTag(p, t)).length)));
   filter.hidden = false;
-  applyTag(resolveTag(new URLSearchParams(location.search).get("tag"), tags), false);
+  const tag = resolveTag(new URLSearchParams(location.search).get("tag"), tags);
+  const linked = linkedCard();
+  // A shared link to a card must show it, even if ?tag= would hide it.
+  applyTag(linked && !hasTag(linked.project, tag) ? null : tag, false);
   setStat("projects", String(projects.length));
+  // The list renders after load, so the browser's own jump to the fragment has already missed.
+  linked?.li.scrollIntoView();
 }
 
 // True while projects.json is being fetched, and for good once it has rendered.
