@@ -35,19 +35,20 @@ function summary(items) {
 }
 
 const BASE = "3 pull requests merged in the last 14 days · none today";
+const STREAK = " · 1-day streak"; // every fixture merged yesterday
 
 test("the summary ends with the median time to merge", () => {
-  assert.equal(summary([pr(120), pr(10), pr(30)]), BASE + " · median 30 min to merge");
+  assert.equal(summary([pr(120), pr(10), pr(30)]), BASE + " · median 30 min to merge" + STREAK);
 });
 
 test("the summary is unchanged when no pull request has a created time", () => {
   const items = [pr(10), pr(30), pr(120)].map(({ merged }) => ({ merged }));
-  assert.equal(summary(items), BASE);
+  assert.equal(summary(items), BASE + STREAK);
 });
 
 test("pull requests outside the window or without created are left out of the median", () => {
   const items = [pr(10), pr(30), { merged: "2026-12-09T12:00:00+07:00" }, pr(5000, "2026-11-26T23:59:59+07:00")];
-  assert.match(summary(items), / · median 20 min to merge$/);
+  assert.match(summary(items), / · median 20 min to merge · 1-day streak$/);
   assert.match(summary([pr(45, "2026-11-27T00:00:00+07:00")]), / · median 45 min to merge$/);
 });
 
