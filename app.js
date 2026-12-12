@@ -815,7 +815,10 @@ function issueValue(body) {
 // The "#N title" link to an issue.
 function issueLink(issue) {
   const link = el("a");
-  link.append(el("span", "pr-number", "#" + issue.number), " ", issue.title);
+  link.append(el("span", "pr-number", "#" + issue.number), " ");
+  const type = commitType(issue.title);
+  if (type !== null) link.append(el("span", "commit-type", type), " ");
+  link.append(issue.title);
   link.href = issue.url;
   return link;
 }

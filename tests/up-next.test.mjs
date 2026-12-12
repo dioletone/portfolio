@@ -425,3 +425,22 @@ test("the page ships the Building now line hidden, above the list", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /<p id="upnext-now" class="upnext-now" hidden><\/p>\s*<ol id="upnext-list"/);
 });
+
+test("a queued issue with a conventional-commit title shows its type between the number and the title", async () => {
+  const raw = [{ number: 5, title: "feat(seo): describe the site", html_url: "u5" }, { number: 6, title: "plain title", html_url: "u6" }];
+  const [typed, plain] = (await run(raw))("upnext-list").children;
+  const link = typed.children[0];
+  assert.equal(text(link), "#5 feat feat(seo): describe the site");
+  assert.equal(link.children[2].className, "commit-type");
+  assert.equal(link.children[2].textContent, "feat");
+  assert.equal(link.href, "u5");
+  assert.equal(plain.children[0].children.some((c) => c.className === "commit-type"), false);
+  assert.equal(text(plain.children[0]), "#6 plain title");
+});
+
+test("the Building now line shows the commit type of the issue", async () => {
+  const raw = queue(7).map((issue) => ({ ...issue, title: issue.number === 7 ? "fix(x): y" : "title " + issue.number, html_url: "u" + issue.number }));
+  const line = (await run(raw, { pulls: [pull("loop/issue-7", "pr7")] }))("upnext-now");
+  assert.equal(text(line), "Building now: #7 fix fix(x): y · In progress");
+  assert.equal(line.children[1].children[2].className, "commit-type");
+});
