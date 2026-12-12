@@ -769,6 +769,33 @@ function issueSize(body) {
 // What each size from issueSize stands for.
 const SIZE_MEANINGS = { XS: "≤50 changed lines", S: "≤150 changed lines" };
 
+// How many of `items` carry each size, as { counts: { XS, S }, unsized }.
+function sizeCounts(items) {
+  const counts = Object.fromEntries(Object.keys(SIZE_MEANINGS).map((size) => [size, 0]));
+  let unsized = 0;
+  for (const item of items) {
+    if (item.size && item.size in counts) counts[item.size]++;
+    else unsized++;
+  }
+  return { counts, unsized };
+}
+
+// The line above the queue, like "4 XS · 2 S · 1 unsized". Empty and hidden when nothing is queued.
+function showSizeSummary(items) {
+  const line = document.getElementById("upnext-sizes");
+  const { counts, unsized } = sizeCounts(items);
+  const parts = Object.entries(counts)
+    .filter(([, count]) => count > 0)
+    .map(([size, count]) => {
+      const part = el("span", "size-count", count + " " + size);
+      part.title = SIZE_MEANINGS[size];
+      return part;
+    });
+  if (unsized > 0) parts.push(el("span", "size-count", unsized + " unsized"));
+  line.hidden = parts.length === 0;
+  line.replaceChildren(...parts.flatMap((part, i) => (i ? [" · ", part] : [part])));
+}
+
 // The issue number on the "Depends-on:" line of an issue body, or null. The body can be null.
 function issueDependsOn(body) {
   const match = /^Depends-on:\s*#(\d+)/m.exec(body ?? "");
@@ -966,6 +993,7 @@ function loadGithub() {
     .then((issues) => {
       noteIfStale(issues);
       const rows = renderUpNext(issues);
+      showSizeSummary(issues.items);
       loopPulls.then((pulls) => {
         // Also run without pulls, so a reload that cannot load them drops the earlier line.
         showBuildingNow(issues.items.slice(UPNEXT_ROWS), pulls?.items ?? []);
@@ -978,6 +1006,7 @@ function loadGithub() {
     .catch((error) => {
       showUnavailable(error);
       showBuildingNow([], []);
+      showSizeSummary([]);
       document.getElementById("upnext-list").replaceChildren(
         el("li", "empty", "— Could not load the queue from GitHub.")
       );
