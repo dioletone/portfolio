@@ -134,6 +134,7 @@ section { border-top: var(--rule); padding: 1.5rem 0 3rem; }
 .upnext .empty { color: var(--muted); }
 .upnext .value { display: block; color: var(--muted); }
 .upnext .size { padding: 0 .35rem; border: var(--rule); font: .78rem var(--mono); }
+.upnext-sizes { margin: 0 0 .5rem; font: .78rem var(--mono); letter-spacing: .06em; color: var(--muted); }
 .upnext-now { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 .activity .commit-type { font-family: var(--mono); font-size: .78rem; color: var(--muted); border: 1px solid currentColor; border-radius: 3px; padding: 0 .3em; }
 .upnext-now .pr-number { font-family: var(--mono); font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
