@@ -619,6 +619,12 @@ function showMoreRow(list, rows, limit = ACTIVITY_ROWS) {
   return li;
 }
 
+// The conventional-commit type a title starts with ("feat" in "feat(x)!: y"), or null.
+function commitType(title) {
+  const match = /^([a-z]+)(?:\([^()]*\))?!?:/.exec(typeof title === "string" ? title : "");
+  return match ? match[1] : null;
+}
+
 function renderActivity(pulls) {
   renderChart(pulls);
   const rows = pulls.items.map((pr) => {
@@ -629,6 +635,8 @@ function renderActivity(pulls) {
     li.link = link;
     // Entries cached before the number was kept have no number; they render without one.
     if (Number.isInteger(pr.number)) link.append(el("span", "pr-number", "#" + pr.number), " ");
+    const type = commitType(pr.title);
+    if (type !== null) link.append(el("span", "commit-type", type), " ");
     link.append(pr.title);
     link.href = pr.url;
     // Entries cached before `created` was kept have no duration.
