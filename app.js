@@ -677,7 +677,9 @@ function loadOlderRow(list, page, render) {
       }
       const raw = await response.json();
       if (render !== activityRender) return;
-      const items = raw.map(pickActivity).filter((pr) => pr?.merged);
+      // Page 1 may come from the cache, so newer merges can shift this page to repeat rows already listed.
+      const listed = new Set(Array.from(list.children, (child) => child.link?.href));
+      const items = raw.map(pickActivity).filter((pr) => pr?.merged && !listed.has(pr.url));
       items.sort((a, b) => b.merged.localeCompare(a.merged));
       const rows = items.map(activityRow);
       const more = raw.length === PAGE;

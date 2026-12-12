@@ -106,6 +106,28 @@ test("Load older appends page 2 rows, focuses the first, and goes away on a shor
   assert.equal(list.children[50].link, find(list.children[50], "a"));
 });
 
+test("Load older skips pull requests already listed and focuses the first added row", async () => {
+  const { env, list, settle } = await run([merged(50), [...merged(2, 49), ...merged(3, 51)]]);
+  button(list).listeners.click();
+  button(list).onclick();
+  await settle();
+  assert.deepEqual(hrefs(list), upTo(53));
+  assert.equal(env.focused.at(-1), list.children[50].link);
+  assert.equal(list.children[50].link.href, "u51");
+});
+
+test("Load older with only already listed pull requests adds nothing, focuses nothing, and keeps a full page's button", async () => {
+  const dupes = merged(50);
+  const { env, list, settle } = await run([merged(50), dupes]);
+  button(list).listeners.click();
+  const focusedBefore = env.focused.length;
+  button(list).onclick();
+  await settle();
+  assert.deepEqual(hrefs(list), upTo(50));
+  assert.equal(env.focused.length, focusedBefore);
+  assert.equal(button(list).textContent, "Load older");
+});
+
 test("the button stays while the older page was also full", async () => {
   const { env, list, settle } = await run([merged(50), merged(50, 51), merged(1, 101)]);
   button(list).listeners.click();
