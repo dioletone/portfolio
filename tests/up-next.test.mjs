@@ -9,7 +9,7 @@ class Node {
   constructor(tag) {
     Object.assign(this, { tag, children: [], textContent: "", hidden: false, style: {} });
   }
-  setAttribute() {}
+  setAttribute(name, value) { (this.attrs ??= {})[name] = value; }
   // As in the DOM, appending a node that is already a child moves it.
   append(...nodes) {
     this.children = this.children.filter((c) => typeof c === "string" || !nodes.includes(c));
@@ -271,6 +271,8 @@ test("a row with a Depends-on line says which issue it waits on, linking to it",
   assert.equal(link.textContent, "#42");
   assert.equal(link.href, "https://github.com/dioletone/portfolio/issues/42");
   assert.equal(row.children[row.children.indexOf(link) - 1], " · waits on ");
+  assert.equal(link.title, "Waits on #42: blocker");
+  assert.equal(link.attrs["aria-label"], "Waits on #42: blocker");
 });
 
 test("a blocker missing from a single page is closed, so the row does not wait on it", async () => {
@@ -284,6 +286,8 @@ test("a full page keeps the wait on a blocker that is not loaded", async () => {
   assert.equal(raw.length, 50);
   const [row] = (await run(raw))("upnext-list").children;
   assert.equal(waits(row).textContent, "#99");
+  assert.equal(waits(row).title, undefined);
+  assert.equal(waits(row).attrs, undefined);
 });
 
 test("a row without a Depends-on line is unchanged", async () => {

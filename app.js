@@ -844,6 +844,12 @@ function renderUpNext(issues) {
     if (issue.dependsOn && (issues.full || issues.items.some((other) => other.number === issue.dependsOn))) {
       const blocker = el("a", "waits-on", "#" + issue.dependsOn);
       blocker.href = REPO_URL + "issues/" + issue.dependsOn;
+      // Only a blocker in the loaded items has a known title; otherwise the link has no extra text.
+      const named = issues.items.find((other) => other.number === issue.dependsOn);
+      if (named) {
+        blocker.title = "Waits on #" + issue.dependsOn + ": " + named.title;
+        blocker.setAttribute("aria-label", blocker.title);
+      }
       li.append(" · waits on ", blocker);
     }
     // Entries cached before the value was kept have none.
