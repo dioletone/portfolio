@@ -580,7 +580,11 @@ function renderChart(pulls) {
   axis.append(el("span", null, dayLabel(0)), el("span", null, "Today"));
   const partial = isUnknown(0);
   // Same window as the bars.
-  const median = medianMs(pulls.items.filter((pr) => mergesPerDay([pr.merged], now).includes(1)));
+  const inWindow = pulls.items.filter((pr) => mergesPerDay([pr.merged], now).includes(1));
+  const median = medianMs(inWindow);
+  const types = typeCounts(inWindow.map((pr) => pr.title));
+  const typeLine = el("p", "chart-summary", types.map(([type, n]) => n + " " + type).join(" · "));
+  typeLine.hidden = !types.length;
   const streak = mergeStreak(pulls.items.map((pr) => pr.merged), now, pulls.full);
   // Same local-day window as the merges.
   const unmerged = mergesPerDay(pulls.closed ?? [], now).reduce((a, b) => a + b, 0);
@@ -596,7 +600,7 @@ function renderChart(pulls) {
     summary.append(" · ", link);
   }
   const chart = document.getElementById("activity-chart");
-  chart.replaceChildren(bars, axis, summary, days);
+  chart.replaceChildren(bars, axis, summary, typeLine, days);
   chart.hidden = false;
   chartPulls = pulls;
   chartDay = today.toDateString();
@@ -623,6 +627,16 @@ function showMoreRow(list, rows, limit = ACTIVITY_ROWS, tail = []) {
 function commitType(title) {
   const match = /^([a-z]+)(?:\([^()]*\))?!?:/.exec(typeof title === "string" ? title : "");
   return match ? match[1] : null;
+}
+
+// [type, count] pairs for the typed titles: most common first, ties alphabetical. Untyped titles are left out.
+function typeCounts(titles) {
+  const counts = new Map();
+  for (const title of titles) {
+    const type = commitType(title);
+    if (type) counts.set(type, (counts.get(type) || 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
 // The pull requests list query; older pages add "&page=n".

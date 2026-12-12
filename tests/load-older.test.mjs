@@ -180,11 +180,11 @@ const runWithChart = async (pages) => {
 test("Load older fills the not-loaded days once a short page reaches back past 14 days", async () => {
   const first = [...mergedAt(5, 5, 1), ...Array.from({ length: 45 }, (_, i) => ({ number: 900 + i, closed_at: "2026-12-10T00:00:00Z" }))];
   const { list, settle, chart } = await runWithChart([first, [...mergedAt(1, 10, 101), ...mergedAt(1, 20, 102)]]);
-  assert.ok(chart().children[3].children.some((li) => li.textContent.endsWith("not loaded")));
+  assert.ok(chart().children[4].children.some((li) => li.textContent.endsWith("not loaded")));
   assert.ok(/^\d+\+ pull requests/.test(chart().children[2].textContent));
   button(list).onclick();
   await settle();
-  const [, , summary, days] = chart().children;
+  const [, , summary, , days] = chart().children;
   assert.ok(days.children.every((li) => /: \d+ merged$/.test(li.textContent)));
   assert.ok(summary.textContent.startsWith("6 pull requests merged in the last 14 days"));
 });
@@ -195,7 +195,7 @@ test("a full older page leaves only the days before its oldest merge not loaded"
   const { list, settle, chart } = await runWithChart([first, older]);
   button(list).onclick();
   await settle();
-  const days = chart().children[3].children.map((li) => li.textContent);
+  const days = chart().children[4].children.map((li) => li.textContent);
   assert.ok(days[0].endsWith("not loaded"));
   assert.ok(days.at(-1).endsWith("merged"));
   assert.ok(days.some((t) => t.endsWith("not loaded")) && days.some((t) => /: \d+ merged$/.test(t)));

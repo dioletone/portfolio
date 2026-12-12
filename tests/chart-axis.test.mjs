@@ -46,7 +46,7 @@ test("axis row under the bars runs from the local date 13 days ago to Today", as
   // Already 10 Dec in local time, still 9 Dec in UTC.
   const { children, hidden } = await chart("2026-12-09T20:00:00Z");
   assert.equal(hidden, false);
-  assert.deepEqual(children.map((c) => c.className), ["chart-bars", "chart-axis", "chart-summary", "visually-hidden"]);
+  assert.deepEqual(children.map((c) => c.className), ["chart-bars", "chart-axis", "chart-summary", "chart-summary", "visually-hidden"]);
   assert.deepEqual(children[1].children.map((c) => c.textContent), ["27 Nov", "Today"]);
 });
 
