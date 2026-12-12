@@ -613,12 +613,20 @@ function renderActivity(pulls) {
     link.href = pr.url;
     // Entries cached before `created` was kept have no duration.
     const duration = formatDuration(pr.created, pr.merged);
-    if (duration === null) {
+    // Entries cached before the issue number was kept have none.
+    const issue = Number.isInteger(pr.issue) ? pr.issue : null;
+    if (duration === null && issue === null) {
       li.append(date, link);
     } else {
-      // The row is a two-column grid, so the title and its duration share one cell.
+      // The row is a two-column grid, so the title, its duration and its issue share one cell.
       const title = el("span");
-      title.append(link, el("span", "cycle-time", " · " + duration));
+      title.append(link);
+      if (duration !== null) title.append(el("span", "cycle-time", " · " + duration));
+      if (issue !== null) {
+        const built = el("a", null, "#" + issue);
+        built.href = REPO_URL + "issues/" + issue;
+        title.append(" · for ", built);
+      }
       li.append(date, title);
     }
     return li;
@@ -635,9 +643,14 @@ function loopIssue(ref) {
 }
 
 // Only branches in this repository count: anyone can open a pull request from a fork under a loop branch name.
+function loopPullIssue(pr) {
+  const issue = loopIssue(pr.head?.ref ?? "");
+  return issue !== null && pr.head.repo?.full_name === "dioletone/portfolio" ? issue : null;
+}
+
 function pickLoopPull(pr) {
-  const issue = loopIssue(pr.head.ref);
-  return issue !== null && pr.head.repo?.full_name === "dioletone/portfolio" ? { issue, url: pr.html_url } : null;
+  const issue = loopPullIssue(pr);
+  return issue !== null ? { issue, url: pr.html_url } : null;
 }
 
 // The size on the "Size:" line of an issue body, or null. The body can be null.
@@ -784,7 +797,14 @@ function loadGithub() {
   // Sorted by last update, so recently merged pull requests are on the first page.
   const activity = githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
     pr.merged_at
-      ? { number: pr.number, title: pr.title, url: pr.html_url, created: pr.created_at, merged: pr.merged_at }
+      ? {
+          number: pr.number,
+          title: pr.title,
+          url: pr.html_url,
+          created: pr.created_at,
+          merged: pr.merged_at,
+          issue: loopPullIssue(pr),
+        }
       : pr.closed_at ? { closed: pr.closed_at } : null
   )
     .then(async (pulls) => {
