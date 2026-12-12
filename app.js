@@ -607,11 +607,11 @@ const ACTIVITY_ROWS = 8;
 
 // The last row of a collapsed list: its button swaps the list for all `rows` and moves focus to the
 // first one that was not there before. The next load renders collapsed again.
-function showMoreRow(list, rows, limit = ACTIVITY_ROWS) {
+function showMoreRow(list, rows, limit = ACTIVITY_ROWS, tail = []) {
   const button = el("button", "tag", "Show more (" + (rows.length - limit) + " more loaded)");
   button.type = "button";
   button.addEventListener("click", () => {
-    list.replaceChildren(...rows);
+    list.replaceChildren(...rows, ...tail);
     rows[limit].link.focus();
   });
   const li = el("li", "more");
@@ -625,42 +625,122 @@ function commitType(title) {
   return match ? match[1] : null;
 }
 
+// The pull requests list query; older pages add "&page=n".
+const ACTIVITY_QUERY = "pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE;
+
+// What the page keeps of one closed pull request: a merged one, or just when an unmerged one closed.
+function pickActivity(pr) {
+  return pr.merged_at
+    ? {
+        number: pr.number,
+        title: pr.title,
+        url: pr.html_url,
+        created: pr.created_at,
+        merged: pr.merged_at,
+        issue: loopPullIssue(pr),
+      }
+    : pr.closed_at ? { closed: pr.closed_at } : null;
+}
+
+// Bumped on every render, so an older page that arrives after a reload is dropped.
+let activityRender = 0;
+
+// A short cause for a failed older-page request.
+function failureCause(error) {
+  if (error?.resetAt) return "rate limit reached; try again after " + localTime(error.resetAt);
+  if (error?.name === "TimeoutError") return "timed out";
+  if (/^HTTP \d+$/.test(error?.message ?? "")) return error.message;
+  return typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "network error";
+}
+
+// The last row of a list that may have older pages: its button appends page `page` and moves focus to the first
+// new row. The button stays only while the page it loaded was also full; a failure shows a note with a retry.
+function loadOlderRow(list, page, render) {
+  const li = el("li", "more");
+  const show = () => {
+    const button = el("button", "tag", "Load older");
+    button.type = "button";
+    button.onclick = load;
+    li.replaceChildren(button);
+  };
+  async function load() {
+    li.replaceChildren(el("span", null, "Loading older pull requests…"));
+    try {
+      const response = await fetch(API + ACTIVITY_QUERY + "&page=" + page, {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) {
+        const error = new Error("HTTP " + response.status);
+        error.resetAt = rateLimitReset(response);
+        throw error;
+      }
+      const raw = await response.json();
+      if (render !== activityRender) return;
+      const items = raw.map(pickActivity).filter((pr) => pr?.merged);
+      items.sort((a, b) => b.merged.localeCompare(a.merged));
+      const rows = items.map(activityRow);
+      const more = raw.length === PAGE;
+      if (more) {
+        page += 1;
+        show();
+      }
+      list.replaceChildren(...Array.from(list.children).filter((child) => child !== li), ...rows, ...(more ? [li] : []));
+      rows[0]?.link.focus();
+    } catch (error) {
+      if (render !== activityRender) return;
+      const note = el("span", null, "Could not load older pull requests");
+      li.replaceChildren(note, " (" + failureCause(error) + ") ", retryButton(load));
+    }
+  }
+  show();
+  return li;
+}
+
+function activityRow(pr) {
+  const li = el("li");
+  const date = el("time", null, formatLocalDate(pr.merged));
+  date.dateTime = pr.merged;
+  const link = el("a");
+  li.link = link;
+  // Entries cached before the number was kept have no number; they render without one.
+  if (Number.isInteger(pr.number)) link.append(el("span", "pr-number", "#" + pr.number), " ");
+  const type = commitType(pr.title);
+  if (type !== null) link.append(el("span", "commit-type", type), " ");
+  link.append(pr.title);
+  link.href = pr.url;
+  // Entries cached before `created` was kept have no duration.
+  const duration = formatDuration(pr.created, pr.merged);
+  // Entries cached before the issue number was kept have none.
+  const issue = Number.isInteger(pr.issue) ? pr.issue : null;
+  if (duration === null && issue === null) {
+    li.append(date, link);
+  } else {
+    // The row is a two-column grid, so the title, its duration and its issue share one cell.
+    const title = el("span");
+    title.append(link);
+    if (duration !== null) title.append(el("span", "cycle-time", " · " + duration));
+    if (issue !== null) {
+      const built = el("a", null, "#" + issue);
+      built.href = REPO_URL + "issues/" + issue;
+      title.append(" · for ", built);
+    }
+    li.append(date, title);
+  }
+  return li;
+}
+
 function renderActivity(pulls) {
   renderChart(pulls);
-  const rows = pulls.items.map((pr) => {
-    const li = el("li");
-    const date = el("time", null, formatLocalDate(pr.merged));
-    date.dateTime = pr.merged;
-    const link = el("a");
-    li.link = link;
-    // Entries cached before the number was kept have no number; they render without one.
-    if (Number.isInteger(pr.number)) link.append(el("span", "pr-number", "#" + pr.number), " ");
-    const type = commitType(pr.title);
-    if (type !== null) link.append(el("span", "commit-type", type), " ");
-    link.append(pr.title);
-    link.href = pr.url;
-    // Entries cached before `created` was kept have no duration.
-    const duration = formatDuration(pr.created, pr.merged);
-    // Entries cached before the issue number was kept have none.
-    const issue = Number.isInteger(pr.issue) ? pr.issue : null;
-    if (duration === null && issue === null) {
-      li.append(date, link);
-    } else {
-      // The row is a two-column grid, so the title, its duration and its issue share one cell.
-      const title = el("span");
-      title.append(link);
-      if (duration !== null) title.append(el("span", "cycle-time", " · " + duration));
-      if (issue !== null) {
-        const built = el("a", null, "#" + issue);
-        built.href = REPO_URL + "issues/" + issue;
-        title.append(" · for ", built);
-      }
-      li.append(date, title);
-    }
-    return li;
-  });
+  const rows = pulls.items.map(activityRow);
   const list = document.getElementById("activity-list");
-  const shown = rows.length > ACTIVITY_ROWS ? [...rows.slice(0, ACTIVITY_ROWS), showMoreRow(list, rows)] : rows;
+  const render = ++activityRender;
+  // Older pages come after every loaded row: right away for a short list, after Show more for a long one.
+  const older = pulls.full && rows.length ? [loadOlderRow(list, 2, render)] : [];
+  const shown =
+    rows.length > ACTIVITY_ROWS
+      ? [...rows.slice(0, ACTIVITY_ROWS), showMoreRow(list, rows, ACTIVITY_ROWS, older)]
+      : [...rows, ...older];
   list.replaceChildren(...(rows.length ? shown : [el("li", "empty", "No merged pull requests yet.")]));
 }
 
@@ -823,18 +903,7 @@ function loadGithub() {
   );
 
   // Sorted by last update, so recently merged pull requests are on the first page.
-  const activity = githubList("pulls?state=closed&sort=updated&direction=desc&per_page=" + PAGE, (pr) =>
-    pr.merged_at
-      ? {
-          number: pr.number,
-          title: pr.title,
-          url: pr.html_url,
-          created: pr.created_at,
-          merged: pr.merged_at,
-          issue: loopPullIssue(pr),
-        }
-      : pr.closed_at ? { closed: pr.closed_at } : null
-  )
+  const activity = githubList(ACTIVITY_QUERY, pickActivity)
     .then(async (pulls) => {
       noteIfStale(pulls);
       // Only the chart summary counts unmerged ones; `items` stays merged pull requests for everything else.
