@@ -587,12 +587,12 @@ const ACTIVITY_ROWS = 8;
 
 // The last row of a collapsed list: its button swaps the list for all `rows` and moves focus to the
 // first one that was not there before. The next load renders collapsed again.
-function showMoreRow(list, rows) {
-  const button = el("button", "tag", "Show more (" + (rows.length - ACTIVITY_ROWS) + " more loaded)");
+function showMoreRow(list, rows, limit = ACTIVITY_ROWS) {
+  const button = el("button", "tag", "Show more (" + (rows.length - limit) + " more loaded)");
   button.type = "button";
   button.addEventListener("click", () => {
     list.replaceChildren(...rows);
-    rows[ACTIVITY_ROWS].link.focus();
+    rows[limit].link.focus();
   });
   const li = el("li", "more");
   li.append(button);
@@ -696,10 +696,15 @@ function markInProgress(rows, issues, pulls) {
   }
 }
 
+// Queued rows listed before the "Show more" button.
+const UPNEXT_ROWS = 5;
+
+// Returns every row, in the order of `issues`; only the first UPNEXT_ROWS are listed until the button is pressed.
 function renderUpNext(issues) {
-  const rows = issues.items.slice(0, 5).map((issue) => {
+  const rows = issues.items.map((issue) => {
     const li = el("li");
-    li.append(issueLink(issue));
+    li.link = issueLink(issue);
+    li.append(li.link);
     if (issue.created) {
       const time = el("time", null, relativeTime(issue.created));
       time.dateTime = issue.created;
@@ -727,9 +732,9 @@ function renderUpNext(issues) {
     }
     return li;
   });
-  document.getElementById("upnext-list").replaceChildren(
-    ...(rows.length ? rows : [el("li", "empty", "Nothing queued right now.")])
-  );
+  const list = document.getElementById("upnext-list");
+  const shown = rows.length > UPNEXT_ROWS ? [...rows.slice(0, UPNEXT_ROWS), showMoreRow(list, rows, UPNEXT_ROWS)] : rows;
+  list.replaceChildren(...(rows.length ? shown : [el("li", "empty", "Nothing queued right now.")]));
   return rows;
 }
 
@@ -840,7 +845,7 @@ function loadGithub() {
       const rows = renderUpNext(issues);
       loopPulls.then((pulls) => {
         // Also run without pulls, so a reload that cannot load them drops the earlier line.
-        showBuildingNow(issues.items.slice(rows.length), pulls?.items ?? []);
+        showBuildingNow(issues.items.slice(UPNEXT_ROWS), pulls?.items ?? []);
         if (!pulls) return;
         noteIfStale(pulls);
         markInProgress(rows, issues.items, pulls.items);

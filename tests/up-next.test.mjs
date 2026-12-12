@@ -16,6 +16,7 @@ class Node {
     this.children.push(...nodes);
   }
   replaceChildren(...nodes) { this.children = nodes; }
+  addEventListener() {}
 }
 
 // `issues` is the open-issues response: an array, or an Error for an HTTP 500.
@@ -61,8 +62,8 @@ test("lists the 5 oldest open issues, oldest first, dropping pull requests, link
   const query = env.urls.find((u) => u.includes("/issues?state=open"));
   assert.equal(new URL(query).searchParams.get("sort"), "created");
   assert.equal(new URL(query).searchParams.get("direction"), "asc");
-  assert.equal(rows.length, 5);
-  assert.deepEqual(rows.map((li) => li.children[0].href), ["u10", "u12", "u13", "u14", "u15"]);
+  assert.equal(rows.length, 6);
+  assert.deepEqual(rows.slice(0, 5).map((li) => li.children[0].href), ["u10", "u12", "u13", "u14", "u15"]);
   const link = rows[0].children[0];
   assert.equal(link.tag, "a");
   assert.equal(link.children[0].textContent, "#10");
@@ -107,7 +108,7 @@ const queue = (length) => Array.from({ length }, (_, i) => ({ number: i + 1, tit
 test("the heading counts all open issues, not the listed rows, excluding pull requests", async () => {
   const getById = await run([...queue(7), { number: 8, title: "a pr", html_url: "u", pull_request: {} }]);
   assert.equal(getById("upnext-count").textContent, "(7)");
-  assert.equal(getById("upnext-list").children.length, 5);
+  assert.equal(getById("upnext-list").children.length, 6);
 });
 
 test("a full first page shows the count as a lower bound", async () => {
@@ -377,7 +378,7 @@ test("an in-progress issue below the five rows gets a Building now line linking 
   assert.equal(link.href, "pr7");
   assert.equal(link.className, "in-progress status status-building");
   const rows = getById("upnext-list").children;
-  assert.deepEqual(rows.map((row) => row.children[0].href), ["u1", "u2", "u3", "u4", "u5"]);
+  assert.deepEqual(rows.slice(0, 5).map((row) => row.children[0].href), ["u1", "u2", "u3", "u4", "u5"]);
   assert.equal(rows.some(marker), false);
   assert.equal(getById("upnext-count").textContent, "(7)");
 });

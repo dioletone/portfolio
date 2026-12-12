@@ -16,6 +16,7 @@ class Node {
   setAttribute() {}
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
+  addEventListener() {}
 }
 
 const fail = async () => ({ ok: false, status: 500 });
@@ -64,7 +65,7 @@ async function run({ search, list = ok(page), storage = new Map() }) {
 test("the heading shows the exact total_count with no plus, and caches it", async () => {
   const app = await run({ search: ok({ total_count: 73 }) });
   assert.equal(app.count, "(73)");
-  assert.equal(app.rows.length, 5);
+  assert.equal(app.rows.length, 6);
   assert.equal(app.note.hidden, true);
   assert.equal(app.urls.filter((u) => u === "https://api.github.com/" + SEARCH).length, 1);
   assert.deepEqual(JSON.parse(app.storage.get(KEY)), { at: NOW, data: { total: 73 } });
