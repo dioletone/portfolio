@@ -238,6 +238,15 @@ function render(projects) {
   linked?.li.scrollIntoView();
 }
 
+// Following a #project-… link later: a card the tag filter hides is revealed, not left unseen.
+function showLinkedCard() {
+  const linked = linkedCard();
+  if (!linked) return;
+  if (linked.li.hidden) applyTag(null);
+  linked.li.scrollIntoView();
+}
+globalThis.addEventListener?.("hashchange", showLinkedCard);
+
 // True while projects.json is being fetched, and for good once it has rendered.
 let projectsBusy = false;
 
