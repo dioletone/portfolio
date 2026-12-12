@@ -683,6 +683,9 @@ function loadOlderRow(list, page, render) {
       items.sort((a, b) => b.merged.localeCompare(a.merged));
       const rows = items.map(activityRow);
       const more = raw.length === PAGE;
+      // The chart covers the pages read so far; `full` is now whether this page may have older ones behind it.
+      const closed = raw.map(pickActivity).filter((pr) => pr && !pr.merged).map((pr) => pr.closed);
+      if (chartPulls) renderChart({ items: [...chartPulls.items, ...items], full: more, closed: [...(chartPulls.closed ?? []), ...closed] });
       if (more) {
         page += 1;
         show();

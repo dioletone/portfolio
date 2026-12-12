@@ -62,7 +62,7 @@ async function run(pages) {
   vm.runInContext(source, context);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   await settle();
-  return { env, list: getById("activity-list"), settle };
+  return { env, list: getById("activity-list"), settle, chart: () => getById("activity-chart"), context };
 }
 
 const find = (node, tag) => (node.tag === tag ? node : (node.children ?? []).map((c) => find(c, tag)).find(Boolean));
@@ -162,3 +162,51 @@ for (const [name, failure, cause] of [
     assert.equal(find(list.children.at(-1), "button"), undefined);
   });
 }
+
+const DAY = 86400000;
+const NOW = Date.parse("2026-12-12T12:00:00Z");
+// `n` merged pull requests numbered from `first`, all `agoDays` days before the stubbed now.
+const mergedAt = (n, agoDays, first) => Array.from({ length: n }, (_, i) => ({
+  number: first + i, title: "p" + (first + i), html_url: "u" + (first + i),
+  created_at: "2026-11-01T00:00:00Z", merged_at: new Date(NOW - agoDays * DAY - i * 60000).toISOString(),
+}));
+// Chart children: [bars, axis, summary, days].
+const runWithChart = async (pages) => {
+  const r = await run(pages);
+  if (r.list.children.length >= 9) button(r.list).listeners.click();
+  return r;
+};
+
+test("Load older fills the not-loaded days once a short page reaches back past 14 days", async () => {
+  const first = [...mergedAt(5, 5, 1), ...Array.from({ length: 45 }, (_, i) => ({ number: 900 + i, closed_at: "2026-12-10T00:00:00Z" }))];
+  const { list, settle, chart } = await runWithChart([first, [...mergedAt(1, 10, 101), ...mergedAt(1, 20, 102)]]);
+  assert.ok(chart().children[3].children.some((li) => li.textContent.endsWith("not loaded")));
+  assert.ok(/^\d+\+ pull requests/.test(chart().children[2].textContent));
+  button(list).onclick();
+  await settle();
+  const [, , summary, days] = chart().children;
+  assert.ok(days.children.every((li) => /: \d+ merged$/.test(li.textContent)));
+  assert.ok(summary.textContent.startsWith("6 pull requests merged in the last 14 days"));
+});
+
+test("a full older page leaves only the days before its oldest merge not loaded", async () => {
+  const first = mergedAt(50, 2, 1);
+  const older = mergedAt(50, 9, 101);
+  const { list, settle, chart } = await runWithChart([first, older]);
+  button(list).onclick();
+  await settle();
+  const days = chart().children[3].children.map((li) => li.textContent);
+  assert.ok(days[0].endsWith("not loaded"));
+  assert.ok(days.at(-1).endsWith("merged"));
+  assert.ok(days.some((t) => t.endsWith("not loaded")) && days.some((t) => /: \d+ merged$/.test(t)));
+  assert.ok(/^\d+\+ pull requests/.test(chart().children[2].textContent));
+});
+
+test("a page that arrives after a reload leaves the chart as it is", async () => {
+  const { list, settle, chart, context } = await runWithChart([mergedAt(50, 2, 1), mergedAt(2, 20, 101)]);
+  const before = chart().children;
+  button(list).onclick();
+  vm.runInContext("activityRender++", context);
+  await settle();
+  assert.equal(chart().children, before);
+});
