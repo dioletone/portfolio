@@ -180,6 +180,25 @@ function applyTag(tag, announce = true) {
   if (url.href !== location.href) history.replaceState(history.state, "", url);
 }
 
+// Copies this page's URL with the hash set to the card's id (any ?tag= is kept) and says how it went.
+function copyLinkButton(name, id) {
+  const button = el("button", "copy-link", "Copy link");
+  button.setAttribute("type", "button");
+  button.setAttribute("aria-label", "Copy link to " + name);
+  button.addEventListener("click", async () => {
+    const status = document.getElementById("filter-status");
+    try {
+      const url = new URL(location.href);
+      url.hash = id;
+      await navigator.clipboard.writeText(url.href);
+      status.textContent = "Link copied";
+    } catch {
+      status.textContent = "Could not copy the link";
+    }
+  });
+  return button;
+}
+
 function render(projects) {
   const list = document.getElementById("projects");
   list.replaceChildren();
@@ -214,6 +233,7 @@ function render(projects) {
       if (p.repo) links.append(projectLink("Source", p.repo, "Source for " + p.name));
       body.append(links);
     }
+    body.append(copyLinkButton(p.name, li.id));
     li.append(thumbnail(p.name), body);
     list.append(li);
     cards.push({ project: p, li });

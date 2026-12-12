@@ -159,7 +159,7 @@ test("filter buttons show per-tag counts; card chips stay bare", () => {
     assert.equal(b.textContent, tag + " " + n(tag));
     assert.equal(b.attributes["aria-label"], tag + ", " + n(tag) + (n(tag) === 1 ? " project" : " projects"));
   }
-  const chips = p.cards.flatMap((c) => [...c.walk()]).filter((x) => x.tag === "button");
+  const chips = p.cards.flatMap((c) => [...c.walk()]).filter((x) => x.tag === "button" && x.className !== "copy-link");
   assert.ok(chips.length > 0);
   assert.ok(chips.every((c) => c.textContent === c.dataset.tag && !("aria-label" in c.attributes)));
 });
